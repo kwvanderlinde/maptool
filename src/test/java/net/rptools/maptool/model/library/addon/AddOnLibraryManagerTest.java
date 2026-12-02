@@ -88,15 +88,6 @@ class AddOnLibraryManagerTest {
     return library;
   }
 
-  private static void awaitAddOnContext(AddOnTestLibrary lib) {
-    AddOnTestLibrary.await(
-        "the add-on's JavaScript context",
-        () ->
-            JSScriptEngine.getInstance()
-                .getContext("addon:" + lib.namespace(), ContextType.AddOn)
-                .isPresent());
-  }
-
   private static URL libUrl(String host, String path) throws Exception {
     return URL.of(
         new URI("lib://" + host + path),
@@ -112,7 +103,7 @@ class AddOnLibraryManagerTest {
   void aRegisteredLibraryCanBeFound() {
     var lib = create("find");
 
-    manager.registerLibrary(lib.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
 
     assertTrue(manager.namespaceRegistered(lib.namespace()));
     assertSame(lib.library(), manager.getLibrary(lib.namespace()));
@@ -130,7 +121,7 @@ class AddOnLibraryManagerTest {
   void namespaceLookupIgnoresCase() {
     var lib = create("Case");
 
-    manager.registerLibrary(lib.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
 
     assertTrue(manager.namespaceRegistered(lib.namespace().toUpperCase()));
     assertSame(lib.library(), manager.getLibrary(lib.namespace().toUpperCase()));
@@ -139,7 +130,9 @@ class AddOnLibraryManagerTest {
   @Test
   void registeringTheSameNamespaceTwiceIsRejected() {
     var lib = create("dup");
-    manager.registerLibrary(lib.library());
+
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
+
     var other =
         AddOnTestLibrary.builder(lib.namespace().toUpperCase()).file("public/b.js", "2;").build();
     libraries.add(other);
@@ -158,17 +151,20 @@ class AddOnLibraryManagerTest {
             .build();
     libraries.add(lib);
 
-    manager.registerLibrary(lib.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
 
     // The add-on's own JavaScript context exists once it has been initialized.
-    awaitAddOnContext(lib);
+    assertTrue(
+        JSScriptEngine.getInstance()
+            .getContext("addon:" + lib.namespace(), ContextType.AddOn)
+            .isPresent());
   }
 
   @Test
   void registeringPostsAnAddedEvent() {
     var lib = create("added");
 
-    manager.registerLibrary(lib.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
 
     assertEquals(1, events.added.size());
     var infos = events.added.get(0).addOns();
@@ -180,9 +176,12 @@ class AddOnLibraryManagerTest {
   @Test
   void deregisteringRemovesTheLibraryAndCleansItUp() {
     var lib = create("dereg");
-    manager.registerLibrary(lib.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
     var contextName = "addon:" + lib.namespace();
-    awaitAddOnContext(lib);
+    assertTrue(
+        JSScriptEngine.getInstance()
+            .getContext("addon:" + lib.namespace(), ContextType.AddOn)
+            .isPresent());
 
     manager.deregisterLibrary(lib.namespace().toUpperCase());
 
@@ -203,10 +202,17 @@ class AddOnLibraryManagerTest {
   void removeAllLibrariesClearsEverythingAndPostsOneEvent() {
     var a = create("all-a");
     var b = create("all-b");
-    manager.registerLibrary(a.library());
-    manager.registerLibrary(b.library());
-    awaitAddOnContext(a);
-    awaitAddOnContext(b);
+    AddOnTestLibrary.await("library 'a' registration", manager.registerLibrary(a.library()));
+    assertTrue(
+        JSScriptEngine.getInstance()
+            .getContext("addon:" + a.namespace(), ContextType.AddOn)
+            .isPresent());
+
+    AddOnTestLibrary.await("library 'b' registration", manager.registerLibrary(b.library()));
+    assertTrue(
+        JSScriptEngine.getInstance()
+            .getContext("addon:" + b.namespace(), ContextType.AddOn)
+            .isPresent());
 
     manager.removeAllLibraries();
 
@@ -231,7 +237,7 @@ class AddOnLibraryManagerTest {
   @Test
   void libUrlsAreHandledForRegisteredNamespacesOnly() throws Exception {
     var lib = create("url");
-    manager.registerLibrary(lib.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
 
     assertTrue(manager.handles(libUrl(lib.namespace(), "/a.js")));
     assertSame(lib.library(), manager.getLibrary(libUrl(lib.namespace(), "/a.js")));
@@ -242,7 +248,7 @@ class AddOnLibraryManagerTest {
   @Test
   void otherProtocolsAreNotHandled() throws Exception {
     var lib = create("proto");
-    manager.registerLibrary(lib.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(lib.library()));
 
     var other =
         URL.of(
@@ -265,8 +271,8 @@ class AddOnLibraryManagerTest {
             .build();
     libraries.add(handler);
     var other = create("legacy-other");
-    manager.registerLibrary(handler.library());
-    manager.registerLibrary(other.library());
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(handler.library()));
+    AddOnTestLibrary.await("library registration", manager.registerLibrary(other.library()));
 
     var targets = manager.getLegacyEventTargets("onChangeToken").get();
 

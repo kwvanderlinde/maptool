@@ -502,9 +502,9 @@ public class AddOnLibrary implements Library {
   }
 
   /** Run first time initialization of the add-on library. */
-  void initialize() {
+  CompletableFuture<Void> initialize() {
     registerSheets();
-    initializeLibrary(getLibraryData());
+    return initializeLibrary(getLibraryData());
   }
 
   /**
@@ -513,8 +513,8 @@ public class AddOnLibrary implements Library {
    *
    * @param data the add-on's library data.
    */
-  private void initializeLibrary(AddOnLibraryData data) {
-    data.initialize()
+  private CompletableFuture<Void> initializeLibrary(AddOnLibraryData data) {
+    return data.initialize()
         .thenCompose(ignored -> data.needsInitialization())
         .thenCompose(needInit -> runInitEvents(data, needInit));
   }

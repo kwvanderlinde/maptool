@@ -16,6 +16,9 @@ package net.rptools.maptool.model.library.addon;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -79,30 +82,9 @@ class AddOnLibraryInitTest {
     if (context.isEmpty()) {
       return -1;
     }
-    // The add-on's own thread may be running a script in the context right now, and a context
-    // cannot be entered by two threads at once. Try again when that happens.
-    for (int attempt = 0; ; attempt++) {
-      try {
-        var value = context.get().eval("typeof " + variable + " === 'undefined' ? 0 : " + variable);
-        return value.asInt();
-      } catch (IllegalStateException e) {
-        if (attempt > 500) {
-          throw e;
-        }
-        try {
-          Thread.sleep(10);
-        } catch (InterruptedException ie) {
-          Thread.currentThread().interrupt();
-          throw e;
-        }
-      }
-    }
-  }
 
-  private void awaitNumber(AddOnLibrary library, String variable, int expected) {
-    AddOnTestLibrary.await(
-        variable + " to be " + expected,
-        () -> number(library, ContextType.Regular, variable) == expected);
+    var value = context.get().eval("typeof " + variable + " === 'undefined' ? 0 : " + variable);
+    return value.asInt();
   }
 
   private boolean needsInit(AddOnLibrary library) throws Exception {
@@ -119,12 +101,12 @@ class AddOnLibraryInitTest {
                 .event("onFirstInit", "events/first.js", "")
                 .event("onInit", "events/init.js", ""));
 
-    library.initialize();
-    awaitNumber(library, "initRuns", 1);
+    AddOnTestLibrary.await("First library init", library.initialize());
+    assertEquals(1, number(library, ContextType.Regular, "initRuns"));
     assertEquals(1, number(library, ContextType.Regular, "firstRuns"));
 
-    library.initialize();
-    awaitNumber(library, "initRuns", 2);
+    AddOnTestLibrary.await("Second library init", library.initialize());
+    assertEquals(2, number(library, ContextType.Regular, "initRuns"));
     assertEquals(1, number(library, ContextType.Regular, "firstRuns"));
   }
 
@@ -135,17 +117,10 @@ class AddOnLibraryInitTest {
             builder("flag")
                 .file("events/first.js", COUNT_FIRST)
                 .event("onFirstInit", "events/first.js", ""));
-    assertDoesNotThrow(library::initialize);
+    var future = assertDoesNotThrow(library::initialize);
+    AddOnTestLibrary.await("Library init", future);
 
-    AddOnTestLibrary.await(
-        "the add-on to be initialized",
-        () -> {
-          try {
-            return !needsInit(library);
-          } catch (Exception e) {
-            return false;
-          }
-        });
+    assertFalse(needsInit(library), "the add-on must be initialized");
     assertEquals(1, number(library, ContextType.Regular, "firstRuns"));
   }
 
@@ -157,21 +132,24 @@ class AddOnLibraryInitTest {
                 .file("events/init.js", COUNT_INIT)
                 .event("onInit", "/events/init.js", ""));
 
-    library.initialize();
+    AddOnTestLibrary.await("Library init", library.initialize());
 
-    awaitNumber(library, "initRuns", 1);
+    assertEquals(1, number(library, ContextType.Regular, "initRuns"));
   }
 
   @Test
   void anAddOnWithNoEventsInitializesCleanly() {
     var library = build(builder("noevents").file("public/a.js", "1;"));
 
-    assertDoesNotThrow(library::initialize);
+    var future = assertDoesNotThrow(library::initialize);
+    AddOnTestLibrary.await("Library init", future);
 
-    AddOnTestLibrary.await(
-        "the add-on's context",
-        () -> engine.getContext(contextName(library), ContextType.AddOn).isPresent());
-    assertTrue(engine.getContext(contextName(library), ContextType.Regular).isEmpty());
+    assertTrue(
+        engine.getContext(contextName(library), ContextType.AddOn).isPresent(),
+        "the add-on's context must be available");
+    assertTrue(
+        engine.getContext(contextName(library), ContextType.Regular).isEmpty(),
+        "the regular context must not be available");
   }
 
   @Test
@@ -181,7 +159,7 @@ class AddOnLibraryInitTest {
             builder("mts").event("onFirstInit", "", "firstMacro").event("onInit", "", "initMacro"));
     String ns = library.getNamespace();
 
-    library.initialize();
+    AddOnTestLibrary.await("Library init", library.initialize());
 
     verify(mocks.parser(), timeout(5000).times(1))
         .runMacro(any(), eq("firstMacro@lib:" + ns), eq(""), eq(true));
@@ -198,10 +176,10 @@ class AddOnLibraryInitTest {
                 .event("onInit", "", "initMacro"));
     String ns = library.getNamespace();
 
-    library.initialize();
+    AddOnTestLibrary.await("First library init", library.initialize());
     verify(mocks.parser(), timeout(5000).times(1))
         .runMacro(any(), eq("initMacro@lib:" + ns), eq(""), eq(true));
-    library.initialize();
+    AddOnTestLibrary.await("Second library init", library.initialize());
 
     verify(mocks.parser(), timeout(5000).times(2))
         .runMacro(any(), eq("initMacro@lib:" + ns), eq(""), eq(true));
@@ -218,9 +196,10 @@ class AddOnLibraryInitTest {
                 .file("events/init.js", COUNT_INIT)
                 .event("onInit", "events/init.js", ""));
 
-    library.initialize();
+    AddOnTestLibrary.await("Library init", library.initialize());
 
-    awaitNumber(library, "initRuns", 1);
+    assertEquals(1, number(library, ContextType.Regular, "initRuns"));
+
     // The add-on context is created, but the event does not run in it.
     assertTrue(engine.getContext(contextName(library), ContextType.AddOn).isPresent());
     assertEquals(0, number(library, ContextType.AddOn, "initRuns"));
@@ -234,9 +213,9 @@ class AddOnLibraryInitTest {
                 .file("events/init.js", COUNT_INIT)
                 .event("onInit", "events/init.js", ""));
 
-    library.initialize();
+    AddOnTestLibrary.await("Library init", library.initialize());
 
-    awaitNumber(library, "initRuns", 1);
+    assertEquals(1, number(library, ContextType.Regular, "initRuns"));
     assertTrue(
         engine.getContext(contextName(library), ContextType.Regular).orElseThrow().trusted());
     assertTrue(engine.getContext(contextName(library), ContextType.AddOn).orElseThrow().trusted());
@@ -245,19 +224,20 @@ class AddOnLibraryInitTest {
   @Test
   void initializingAgainReplacesTheAddOnContext() {
     var library = build(builder("replace").file("public/a.js", "1;"));
-    library.initialize();
-    AddOnTestLibrary.await(
-        "the add-on's context",
-        () -> engine.getContext(contextName(library), ContextType.AddOn).isPresent());
+
+    AddOnTestLibrary.await("First library init", library.initialize());
+    assertTrue(
+        engine.getContext(contextName(library), ContextType.AddOn).isPresent(),
+        "the add-on's context must be available");
     var first = engine.getContext(contextName(library), ContextType.AddOn).orElseThrow();
     first.eval("var leftover = 1;");
 
-    library.initialize();
-
-    AddOnTestLibrary.await(
-        "the add-on's context to be replaced",
-        () -> engine.getContext(contextName(library), ContextType.AddOn).orElseThrow() != first);
+    AddOnTestLibrary.await("Second library init", library.initialize());
+    assertTrue(
+        engine.getContext(contextName(library), ContextType.AddOn).isPresent(),
+        "the add-on's context must be available");
     var second = engine.getContext(contextName(library), ContextType.AddOn).orElseThrow();
+    assertNotSame(first, second, "the add-on's context must be replaced");
     assertEquals("undefined", second.eval("typeof leftover").asString());
   }
 
@@ -269,22 +249,22 @@ class AddOnLibraryInitTest {
                 .file("events/init.js", COUNT_INIT)
                 .event("onInit", "events/init.js", ""));
 
-    library.initialize();
-    awaitNumber(library, "initRuns", 1);
-    library.initialize();
+    AddOnTestLibrary.await("First library init", library.initialize());
+    assertEquals(1, number(library, ContextType.Regular, "initRuns"));
 
+    AddOnTestLibrary.await("Second library init", library.initialize());
     // The counter keeps counting, as the same context is reused; the unified AddOn context is
     // replaced instead, starting from nothing.
-    awaitNumber(library, "initRuns", 2);
+    assertEquals(2, number(library, ContextType.Regular, "initRuns"));
   }
 
   @Test
   void cleanupRemovesTheAddOnContext() {
     var library = build(builder("cleanup").file("public/a.js", "1;"));
-    library.initialize();
-    AddOnTestLibrary.await(
-        "the add-on's context",
-        () -> engine.getContext(contextName(library), ContextType.AddOn).isPresent());
+    AddOnTestLibrary.await("Library init", library.initialize());
+    assertTrue(
+        engine.getContext(contextName(library), ContextType.AddOn).isPresent(),
+        "the add-on's context must be available");
 
     library.cleanup();
 
@@ -298,8 +278,8 @@ class AddOnLibraryInitTest {
             builder("leak")
                 .file("events/init.js", COUNT_INIT)
                 .event("onInit", "events/init.js", ""));
-    library.initialize();
-    awaitNumber(library, "initRuns", 1);
+    AddOnTestLibrary.await("Library init", library.initialize());
+    assertEquals(1, number(library, ContextType.Regular, "initRuns"));
 
     library.cleanup();
 
@@ -313,7 +293,8 @@ class AddOnLibraryInitTest {
   void aMissingEventFileDoesNotMakeInitializeThrow() {
     var library = build(builder("missing").event("onInit", "events/nothing.js", ""));
 
-    assertDoesNotThrow(library::initialize);
+    var future = assertDoesNotThrow(library::initialize);
+    assertThrows(AssertionError.class, () -> AddOnTestLibrary.await("Library init", future));
   }
 
   @Test
@@ -325,11 +306,11 @@ class AddOnLibraryInitTest {
                 .event("onFirstInit", "events/nothing.js", "")
                 .event("onInit", "events/init.js", ""));
 
-    library.initialize();
-    AddOnTestLibrary.await(
-        "the add-on's context",
-        () -> engine.getContext(contextName(library), ContextType.AddOn).isPresent());
-    Thread.sleep(500);
+    var future = assertDoesNotThrow(library::initialize);
+    assertThrows(AssertionError.class, () -> AddOnTestLibrary.await("Library init", future));
+    assertTrue(
+        engine.getContext(contextName(library), ContextType.AddOn).isPresent(),
+        "the add-on's context must be available");
 
     // The failure stops the rest of initialization: onInit does not run, and the add-on is not
     // marked as initialized, so onFirstInit is tried again next time.
@@ -346,6 +327,7 @@ class AddOnLibraryInitTest {
                 .file("events/init.js", "throw new Error('boom');")
                 .event("onInit", "events/init.js", ""));
 
-    assertDoesNotThrow(library::initialize);
+    var future = assertDoesNotThrow(library::initialize);
+    assertThrows(AssertionError.class, () -> AddOnTestLibrary.await("Library init", future));
   }
 }

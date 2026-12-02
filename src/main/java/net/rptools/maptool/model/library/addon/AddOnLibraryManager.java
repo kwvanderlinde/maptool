@@ -71,7 +71,7 @@ public class AddOnLibraryManager {
    * @param library The add-on library to register.
    * @throws IllegalStateException if there is already a add-on library with the same namespace.
    */
-  public void registerLibrary(AddOnLibrary library) {
+  public CompletableFuture<Void> registerLibrary(AddOnLibrary library) {
     String namespace = library.getNamespace().toLowerCase(Locale.ROOT);
 
     var registeredLib = namespaceLibraryMap.computeIfAbsent(namespace, k -> library);
@@ -79,10 +79,11 @@ public class AddOnLibraryManager {
       throw new IllegalStateException("Library is already registered");
     }
 
-    library.initialize();
+    var future = library.initialize();
     new MapToolEventBus()
         .getMainEventBus()
         .post(new AddOnsAddedEvent(Set.of(library.getLibraryInfo())));
+    return future;
   }
 
   /**

@@ -21,9 +21,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BooleanSupplier;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.MapToolClient;
@@ -133,25 +135,15 @@ public final class AddOnTestLibrary implements AutoCloseable {
     return new MapToolMocks(macroTrusted);
   }
 
-  /**
-   * Waits for something that happens on another thread. {@code AddOnLibrary.initialize()} returns
-   * before the add-on's JavaScript has necessarily run, as only part of its work is waited for.
-   *
-   * @param what a description for the failure message.
-   * @param condition the condition to wait for.
-   */
-  public static void await(String what, BooleanSupplier condition) {
-    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
-    while (!condition.getAsBoolean()) {
-      if (System.nanoTime() > deadline) {
-        throw new AssertionError("Timed out waiting for " + what);
-      }
-      try {
-        Thread.sleep(10);
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        throw new AssertionError("Interrupted waiting for " + what, e);
-      }
+  public static <T> T await(String what, CompletableFuture<T> future) {
+    try {
+      return future.get(20, TimeUnit.SECONDS);
+    } catch (TimeoutException e) {
+      throw new AssertionError("Timed out waiting for " + what, e);
+    } catch (InterruptedException e) {
+      throw new AssertionError("Interrupted waiting for " + what, e);
+    } catch (ExecutionException e) {
+      throw new AssertionError("Failed waiting for " + what, e);
     }
   }
 
