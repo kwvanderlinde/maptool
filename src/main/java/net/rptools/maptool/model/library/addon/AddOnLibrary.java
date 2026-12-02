@@ -30,8 +30,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import javax.swing.SwingUtilities;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.MapToolMacroContext;
@@ -59,7 +57,7 @@ import net.rptools.maptool.model.library.proto.AddOnLibraryEventsDto;
 import net.rptools.maptool.model.library.proto.MTScriptPropertiesDto;
 import net.rptools.maptool.model.sheet.stats.StatSheet;
 import net.rptools.maptool.model.sheet.stats.StatSheetManager;
-import net.rptools.parser.ParserException;
+import net.rptools.maptool.util.threads.ThreadExecutionHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.javatuples.Pair;
@@ -576,25 +574,13 @@ public class AddOnLibrary implements Library {
    * @return a CompletableFuture that completes when the function MacroScript function has finished
    */
   private CompletableFuture<Void> callMTSFunction(String name) {
-    if (SwingUtilities.isEventDispatchThread()) {
-      var resolver = new MapToolVariableResolver(null);
-      try {
-        MapTool.getParser().runMacro(resolver, name + "@lib:" + getNamespace(), "", true);
-      } catch (ParserException e) {
-        throw new CompletionException(e);
-      }
-    } else {
-      SwingUtilities.invokeLater(
-          () -> {
-            var resolver = new MapToolVariableResolver(null);
-            try {
+    return new ThreadExecutionHelper<Void>()
+        .runOnSwingThread(
+            () -> {
+              var resolver = new MapToolVariableResolver(null);
               MapTool.getParser().runMacro(resolver, name + "@lib:" + getNamespace(), "", true);
-            } catch (ParserException e) {
-              throw new CompletionException(e);
-            }
-          });
-    }
-    return CompletableFuture.completedFuture(null);
+              return null;
+            });
   }
 
   /**
