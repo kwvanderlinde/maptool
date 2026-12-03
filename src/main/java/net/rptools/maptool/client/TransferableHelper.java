@@ -513,7 +513,7 @@ public class TransferableHelper extends TransferHandler {
                 continue;
               }
               try {
-                new LibraryManager().reregisterAddOnLibrary(addOnLibrary);
+                new LibraryManager().reregisterAddOnLibrary(addOnLibrary).join();
               } catch (Exception e) {
                 SwingUtilities.invokeLater(
                     () -> {

@@ -193,11 +193,15 @@ public class LibraryManager {
    *
    * @param addOn the Add On to register.
    */
-  public void registerAddOnLibrary(AddOnLibrary addOn) {
-    addOnLibraryManager.registerLibrary(addOn);
-    if (publishesAddOnChanges()) {
-      publishAddOnLibrary(addOn);
-    }
+  public CompletableFuture<Void> registerAddOnLibrary(AddOnLibrary addOn) {
+    return addOnLibraryManager
+        .registerLibrary(addOn)
+        .thenRun(
+            () -> {
+              if (publishesAddOnChanges()) {
+                publishAddOnLibrary(addOn);
+              }
+            });
   }
 
   /**
@@ -228,11 +232,14 @@ public class LibraryManager {
    *
    * @param addOnLibrary the add-on in library to register.
    */
-  public void reregisterAddOnLibrary(AddOnLibrary addOnLibrary) {
-    reregisterAddOnLibraryLocally(addOnLibrary);
-    if (publishesAddOnChanges()) {
-      publishAddOnLibrary(addOnLibrary);
-    }
+  public CompletableFuture<Void> reregisterAddOnLibrary(AddOnLibrary addOnLibrary) {
+    return reregisterAddOnLibraryLocally(addOnLibrary)
+        .thenRun(
+            () -> {
+              if (publishesAddOnChanges()) {
+                publishAddOnLibrary(addOnLibrary);
+              }
+            });
   }
 
   /**
@@ -244,9 +251,9 @@ public class LibraryManager {
    *
    * @param addOnLibrary the add-on library to register.
    */
-  public void reregisterAddOnLibraryLocally(AddOnLibrary addOnLibrary) {
+  public CompletableFuture<Void> reregisterAddOnLibraryLocally(AddOnLibrary addOnLibrary) {
     addOnLibraryManager.deregisterLibrary(addOnLibrary.getNamespace());
-    addOnLibraryManager.registerLibrary(addOnLibrary);
+    return addOnLibraryManager.registerLibrary(addOnLibrary);
   }
 
   /**

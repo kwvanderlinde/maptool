@@ -79,11 +79,14 @@ public class AddOnLibraryManager {
       throw new IllegalStateException("Library is already registered");
     }
 
-    var future = library.initialize();
-    new MapToolEventBus()
-        .getMainEventBus()
-        .post(new AddOnsAddedEvent(Set.of(library.getLibraryInfo())));
-    return future;
+    return library
+        .initialize()
+        .thenRun(
+            () -> {
+              new MapToolEventBus()
+                  .getMainEventBus()
+                  .post(new AddOnsAddedEvent(Set.of(library.getLibraryInfo())));
+            });
   }
 
   /**
