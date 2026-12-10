@@ -36,6 +36,7 @@ import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.Campaign;
 import net.rptools.maptool.model.CampaignFactory;
 import net.rptools.maptool.model.Zone;
+import net.rptools.maptool.model.ZoneFactory;
 import net.rptools.maptool.model.campaign.CampaignManager;
 import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.player.LocalPlayer;
@@ -365,6 +366,34 @@ public class MapToolClient {
 
     this.campaign = campaign;
     this.reactor.subscribe(this.campaign.reactor, this::onCampaignEvent);
+  }
+
+  /** Adds the zone to the campaign, and optionally sets the current zone. */
+  public void addZone(Zone zone, boolean changeZone) {
+    // TODO If the only zone is a blank one, replace it.
+    Zone zoneToRemove = null;
+    {
+      var allZones = this.campaign.getZones();
+      if (!allZones.isEmpty()) {
+        var singleZone = allZones.getFirst();
+        if (ZoneFactory.DEFAULT_MAP_NAME.equals(singleZone.getName()) && singleZone.isEmpty()) {
+          zoneToRemove = singleZone;
+        }
+      }
+    }
+
+    this.serverCommand.putZone(zone);
+
+    // Now that clients know about the new zone, we can delete the single empty zone. Otherwise
+    // clients would not have anything to switch to, and they would get all confused.
+    if (zoneToRemove != null) {
+      this.serverCommand.removeZone(zoneToRemove.getId());
+      changeZone = true;
+    }
+
+    if (changeZone) {
+      setCurrentZone(zone);
+    }
   }
 
   private void onDisconnect(Connection connection) {

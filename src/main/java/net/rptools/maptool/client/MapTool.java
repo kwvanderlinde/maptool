@@ -1129,41 +1129,6 @@ public class MapTool {
     return gms;
   }
 
-  public static void addZone(Zone zone) {
-    addZone(zone, true);
-  }
-
-  public static void addZone(Zone zone, boolean changeZone) {
-    Zone zoneToRemove = null;
-    if (getCampaign().getZones().size() == 1) {
-      // Remove the default map
-      Zone singleZone = getCampaign().getZones().get(0);
-      if (ZoneFactory.DEFAULT_MAP_NAME.equals(singleZone.getName()) && singleZone.isEmpty()) {
-        zoneToRemove = singleZone;
-      }
-    }
-    getCampaign().putZone(zone);
-    serverCommand().putZone(zone);
-
-    // Now that clients know about the new zone, we can delete the single empty zone. Otherwise
-    // clients would not have anything to switch to, and they would get all confused.
-    if (zoneToRemove != null) {
-      MapTool.serverCommand().removeZone(zoneToRemove.getId());
-      changeZone = true;
-    }
-
-    new MapToolEventBus().getMainEventBus().post(new ZoneAdded(zone));
-    // Now we have fire off adding the tokens in the zone
-    new MapToolEventBus().getMainEventBus().post(new TokensAdded(zone, zone.getAllTokens()));
-
-    // Show the new zone
-    if (changeZone) {
-      clientFrame.setCurrentZoneRenderer(ZoneRendererFactory.newRenderer(zone));
-    } else {
-      getFrame().getZoneRenderers().add(ZoneRendererFactory.newRenderer(zone));
-    }
-  }
-
   public static MapToolClient getClient() {
     return client;
   }

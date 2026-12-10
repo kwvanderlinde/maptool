@@ -1511,7 +1511,7 @@ public class MapToolFrame extends DefaultDockableHolder implements WindowListene
             newMapDialog.setVisible(true);
 
             if (newMapDialog.getStatus() == MapPropertiesDialog.Status.OK) {
-              MapTool.addZone(zone);
+              MapTool.getClient().addZone(zone, true);
             }
           }
         });

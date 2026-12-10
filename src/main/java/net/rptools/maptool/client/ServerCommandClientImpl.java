@@ -147,6 +147,8 @@ public class ServerCommandClientImpl implements ServerCommand {
   }
 
   public void putZone(Zone zone) {
+    client.getCampaign().putZone(zone);
+
     var msg = PutZoneMsg.newBuilder().setZone(zone.toDto());
     makeServerCall(Message.newBuilder().setPutZoneMsg(msg).build());
   }

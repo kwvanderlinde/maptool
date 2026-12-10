@@ -328,7 +328,7 @@ public class DungeonDraftImporter {
     }
 
     // If everything has been successful, we can add the zone to the campaign.
-    MapTool.addZone(zone);
+    MapTool.getClient().addZone(zone, true);
   }
 
   private Point2D vblPoint(JsonObject pointJson, double pixelsPerCell) {

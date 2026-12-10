@@ -189,8 +189,7 @@ public class MapFunctions extends AbstractFunction {
       Zone oldMap = FunctionUtil.getZone(functionName, oldMapNameOrId);
       Zone newMap = new Zone(oldMap);
       newMap.setName(newName);
-      MapTool.addZone(newMap, false);
-      MapTool.serverCommand().putZone(newMap);
+      MapTool.getClient().addZone(newMap, false);
       return newMap.getName();
 
     } else if ("createMap".equalsIgnoreCase(functionName)) {
@@ -321,7 +320,7 @@ public class MapFunctions extends AbstractFunction {
         newMap.setMapAssetId(mapAssetKey);
       }
 
-      MapTool.addZone(newMap, false);
+      MapTool.getClient().addZone(newMap, false);
       return newMap.getId();
     } else if ("getVisibleMapIDs".equalsIgnoreCase(functionName)
         || "getAllMapIDs".equalsIgnoreCase(functionName)) {

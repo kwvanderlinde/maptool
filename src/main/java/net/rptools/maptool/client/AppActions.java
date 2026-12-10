@@ -1281,7 +1281,7 @@ public class AppActions {
           if (zoneName != null) {
             Zone zoneCopy = new Zone(zone);
             zoneCopy.setName(zoneName);
-            MapTool.addZone(zoneCopy);
+            MapTool.getClient().addZone(zoneCopy, true);
           }
         }
       };
@@ -2748,7 +2748,7 @@ public class AppActions {
             map.zone.clearExposedArea(false);
           }
         }
-        MapTool.addZone(map.zone);
+        MapTool.getClient().addZone(map.zone, true);
 
       } catch (Exception ioe) {
         MapTool.showError(ioe.getMessage(), ioe);
@@ -2854,7 +2854,7 @@ public class AppActions {
       zone.setBackgroundPaint(new DrawableTexturePaint(asset.getMD5Key()));
       zone.setName(asset.getName());
 
-      MapTool.addZone(zone);
+      MapTool.getClient().addZone(zone, true);
     }
   }
 
@@ -2876,7 +2876,7 @@ public class AppActions {
           newMapDialog.setVisible(true);
 
           if (newMapDialog.getStatus() == MapPropertiesDialog.Status.OK) {
-            MapTool.addZone(zone);
+            MapTool.getClient().addZone(zone, true);
           }
         }
       };
