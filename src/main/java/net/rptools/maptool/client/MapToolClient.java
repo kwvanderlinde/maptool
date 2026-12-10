@@ -30,12 +30,14 @@ import net.rptools.clientserver.simple.connection.Connection;
 import net.rptools.lib.cipher.PublicPrivateKeyStore;
 import net.rptools.maptool.client.events.PlayerConnected;
 import net.rptools.maptool.client.events.PlayerDisconnected;
+import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.Campaign;
 import net.rptools.maptool.model.CampaignFactory;
 import net.rptools.maptool.model.Zone;
 import net.rptools.maptool.model.campaign.CampaignManager;
+import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.player.LocalPlayer;
 import net.rptools.maptool.model.player.Player;
 import net.rptools.maptool.model.player.PlayerDatabase;
@@ -88,6 +90,8 @@ public class MapToolClient {
    */
   private final ImpersonationState impersonation = new ImpersonationState();
 
+  private final Reactor<MTEvent> reactor = new Reactor<>();
+
   private MapToolClient(
       @Nullable MapToolServer localServer,
       Campaign campaign,
@@ -98,6 +102,7 @@ public class MapToolClient {
       PublicPrivateKeyStore keyStore) {
     this.localServer = localServer;
     this.campaign = campaign;
+    this.reactor.subscribe(this.campaign.reactor, this::onCampaignEvent);
     this.player = player;
     this.playerDatabase = playerDatabase;
     this.playerList = new ArrayList<>();
@@ -159,6 +164,11 @@ public class MapToolClient {
         new ServerPolicy(),
         PlayerDatabaseFactory.getLocalPlayerDatabase(player),
         keyStore);
+  }
+
+  private MTEvent onCampaignEvent(MTEvent event) {
+    // TODO Publish on the event bus.
+    return event;
   }
 
   /**
@@ -351,7 +361,10 @@ public class MapToolClient {
   }
 
   public void setCampaign(Campaign campaign) {
+    this.reactor.unsubscribe(this.campaign.reactor);
+
     this.campaign = campaign;
+    this.reactor.subscribe(this.campaign.reactor, this::onCampaignEvent);
   }
 
   private void onDisconnect(Connection connection) {
