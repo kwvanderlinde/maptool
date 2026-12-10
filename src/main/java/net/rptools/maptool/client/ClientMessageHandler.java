@@ -34,7 +34,6 @@ import net.rptools.maptool.client.functions.MacroLinkFunction;
 import net.rptools.maptool.client.ui.MapToolFrame;
 import net.rptools.maptool.client.ui.tokenpanel.InitiativePanel;
 import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRendererFactory;
 import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.Asset;
@@ -66,10 +65,6 @@ import net.rptools.maptool.model.library.addon.TransferableAddOnLibrary;
 import net.rptools.maptool.model.player.Player;
 import net.rptools.maptool.model.topology.Wall;
 import net.rptools.maptool.model.topology.WallTopology;
-import net.rptools.maptool.model.zones.TokensAdded;
-import net.rptools.maptool.model.zones.TokensRemoved;
-import net.rptools.maptool.model.zones.ZoneAdded;
-import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.Mapper;
 import net.rptools.maptool.server.ServerMessageHandler;
 import net.rptools.maptool.server.ServerPolicy;
@@ -714,22 +709,7 @@ public class ClientMessageHandler implements MessageHandler {
     EventQueue.invokeLater(
         () -> {
           var zoneGUID = GUID.valueOf(msg.getZoneGuid());
-
-          var zone = client.getCampaign().removeZone(zoneGUID);
-          if (zone == null) {
-            return;
-          }
-
-          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
-          if (renderer != null) {
-            MapTool.getFrame().removeZoneRenderer(renderer);
-          }
-
-          // Now we have fire off adding the tokens in the zone
-          new MapToolEventBus()
-              .getMainEventBus()
-              .post(new TokensRemoved(zone, zone.getAllTokens()));
-          new MapToolEventBus().getMainEventBus().post(new ZoneRemoved(zone));
+          client.getCampaign().removeZone(zoneGUID);
         });
   }
 
@@ -771,16 +751,6 @@ public class ClientMessageHandler implements MessageHandler {
         () -> {
           Zone zone = Zone.fromDto(msg.getZone());
           client.getCampaign().putZone(zone);
-
-          var renderer = ZoneRendererFactory.newRenderer(zone);
-          MapTool.getFrame().addZoneRenderer(renderer);
-          if (MapTool.getFrame().getCurrentZoneRenderer() == null && zone.isVisible()) {
-            MapTool.getFrame().setCurrentZoneRenderer(renderer);
-          }
-
-          new MapToolEventBus().getMainEventBus().post(new ZoneAdded(zone));
-          // Now we have fire off adding the tokens in the zone
-          new MapToolEventBus().getMainEventBus().post(new TokensAdded(zone, zone.getAllTokens()));
         });
   }
 

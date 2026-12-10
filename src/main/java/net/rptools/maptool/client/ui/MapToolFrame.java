@@ -93,6 +93,7 @@ import net.rptools.maptool.client.ui.zone.PointerOverlay;
 import net.rptools.maptool.client.ui.zone.PointerToolOverlay;
 import net.rptools.maptool.client.ui.zone.ZoneMiniMapPanel;
 import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
+import net.rptools.maptool.client.ui.zone.renderer.ZoneRendererFactory;
 import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.Asset;
@@ -105,6 +106,8 @@ import net.rptools.maptool.model.drawing.DrawablePaint;
 import net.rptools.maptool.model.drawing.DrawableTexturePaint;
 import net.rptools.maptool.model.drawing.DrawnElement;
 import net.rptools.maptool.model.drawing.Pen;
+import net.rptools.maptool.model.zones.ZoneAdded;
+import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.util.ImageManager;
 import org.apache.commons.collections4.map.LinkedMap;
 import org.apache.commons.lang3.ArrayUtils;
@@ -1955,6 +1958,23 @@ public class MapToolFrame extends DefaultDockableHolder implements WindowListene
   public static class FullScreenFrame extends JFrame {
     public FullScreenFrame() {
       setUndecorated(true);
+    }
+  }
+
+  @Subscribe
+  void onZoneAdded(ZoneAdded event) {
+    var renderer = ZoneRendererFactory.newRenderer(event.zone());
+    addZoneRenderer(renderer);
+    if (currentRenderer == null && (MapTool.getPlayer().isGM() || event.zone().isVisible())) {
+      setCurrentZoneRenderer(renderer);
+    }
+  }
+
+  @Subscribe
+  void onZoneRemoved(ZoneRemoved event) {
+    var renderer = getZoneRenderer(event.zone().getId());
+    if (renderer != null) {
+      removeZoneRenderer(renderer);
     }
   }
 
