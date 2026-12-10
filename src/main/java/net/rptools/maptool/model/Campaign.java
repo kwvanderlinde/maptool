@@ -31,6 +31,10 @@ import net.rptools.maptool.client.ui.token.BooleanTokenOverlay;
 import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.sheet.stats.StatSheetProperties;
+import net.rptools.maptool.model.zones.TokensAdded;
+import net.rptools.maptool.model.zones.TokensRemoved;
+import net.rptools.maptool.model.zones.ZoneAdded;
+import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.proto.CampaignDto;
 
 /**
@@ -405,10 +409,14 @@ public class Campaign implements Serializable {
    */
   public void putZone(Zone zone) {
     var old = zones.put(zone.getId(), zone);
-    reactor.subscribe(zone.reactor, this::onZoneEvent);
     if (old != null) {
+      old.reactor.post(new TokensRemoved(old, old.getAllTokens()));
+      reactor.post(new ZoneRemoved(old));
       reactor.unsubscribe(old.reactor);
     }
+    reactor.subscribe(zone.reactor, this::onZoneEvent);
+    reactor.post(new ZoneAdded(zone));
+    zone.reactor.post(new TokensAdded(zone, zone.getAllTokens()));
   }
 
   /**
@@ -420,6 +428,8 @@ public class Campaign implements Serializable {
   public @Nullable Zone removeZone(GUID id) {
     var removed = zones.remove(id);
     if (removed != null) {
+      removed.reactor.post(new TokensRemoved(removed, removed.getAllTokens()));
+      reactor.post(new ZoneRemoved(removed));
       reactor.unsubscribe(removed.reactor);
     }
     return removed;
