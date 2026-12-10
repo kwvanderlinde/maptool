@@ -35,7 +35,9 @@ import net.rptools.lib.MD5Key;
 import net.rptools.maptool.client.AppUtil;
 import net.rptools.maptool.client.ClientMessageHandler;
 import net.rptools.maptool.client.MapTool;
+import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.language.I18N;
+import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.sheet.stats.StatSheetProperties;
 import net.rptools.maptool.server.Mapper;
 import net.rptools.maptool.server.proto.TerrainModifierOperationDto;
@@ -393,6 +395,8 @@ public class Token implements Cloneable {
 
   /** The {@link Zone} that owns the token. */
   private transient @Nullable Zone zone;
+
+  public transient Reactor<MTEvent> reactor = new Reactor<>();
 
   /**
    * Constructor from another token, with the option to keep the token id
@@ -2408,6 +2412,8 @@ public class Token implements Cloneable {
       }
       macroMap = null;
     }
+
+    reactor = new Reactor<>();
 
     return this;
   }

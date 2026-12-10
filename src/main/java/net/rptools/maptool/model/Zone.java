@@ -34,6 +34,7 @@ import net.rptools.maptool.client.ui.MapToolFrame;
 import net.rptools.maptool.client.ui.zone.PlayerView;
 import net.rptools.maptool.client.ui.zone.ZoneView;
 import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
+import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.InitiativeList.TokenInitiative;
@@ -45,6 +46,7 @@ import net.rptools.maptool.model.drawing.DrawableTexturePaint;
 import net.rptools.maptool.model.drawing.DrawablesGroup;
 import net.rptools.maptool.model.drawing.DrawnElement;
 import net.rptools.maptool.model.drawing.Pen;
+import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.player.Player;
 import net.rptools.maptool.model.tokens.TokenMacroChanged;
 import net.rptools.maptool.model.tokens.TokenPanelChanged;
@@ -556,6 +558,7 @@ public class Zone {
   private int width;
 
   private transient Map<String, Integer> tokenNumberCache;
+  public transient Reactor<MTEvent> reactor = new Reactor<>();
 
   {
     drawablesByLayer = new EnumMap<>(Layer.class);
@@ -1655,12 +1658,14 @@ public class Zone {
       token.setZone(this);
       var old = tokenMap.put(token.getId(), token);
       if (old != null) {
+        reactor.unsubscribe(old.reactor);
         old.setZone(null);
         tokenOrderedList.remove(old);
         changedTokens.add(token);
       } else {
         addedTokens.add(token);
       }
+      reactor.subscribe(token.reactor, this::onTokenEvent);
     }
 
     tokenOrderedList.removeAll(tokens);
@@ -1694,6 +1699,7 @@ public class Zone {
     for (GUID id : ids) {
       Token token = tokenMap.remove(id);
       if (token != null) {
+        reactor.unsubscribe(token.reactor);
         token.setZone(null);
         tokenOrderedList.remove(token);
         removedTokens.add(token);
@@ -2278,7 +2284,17 @@ public class Zone {
       walls = new WallTopology();
     }
 
+    reactor = new Reactor<>();
+    for (var token : tokenMap.values()) {
+      reactor.subscribe(token.reactor, this::onTokenEvent);
+    }
+
     return this;
+  }
+
+  private MTEvent onTokenEvent(MTEvent event) {
+    // TODO Handle in any necessary way, e.g., topology changes.
+    return event;
   }
 
   /**
