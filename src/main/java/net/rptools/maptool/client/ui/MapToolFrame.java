@@ -1646,7 +1646,7 @@ public class MapToolFrame extends DefaultDockableHolder implements WindowListene
    *
    * @param renderer the ZoneRenderer to remove.
    */
-  public void removeZoneRenderer(ZoneRenderer renderer) {
+  private void removeZoneRenderer(ZoneRenderer renderer) {
     boolean isCurrent = renderer == getCurrentZoneRenderer();
     this.PreRemoveRenderGUID = getCurrentZoneRenderer().getZone().getId();
     zoneRendererList.remove(renderer);
