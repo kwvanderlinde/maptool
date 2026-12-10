@@ -18,7 +18,6 @@ import com.google.protobuf.BoolValue;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.*;
-import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -164,14 +163,14 @@ public class Campaign implements Serializable {
      * as is done below for the campaign properties and macro buttons. Iteration over a synchronized
      *  map must lock the map.
      */
-    Map<GUID, Zone> zonesToCopy;
+    List<Zone> zonesToCopy;
     synchronized (campaign.zones) {
-      zonesToCopy = new LinkedHashMap<>(campaign.zones);
+      zonesToCopy = new ArrayList<>(campaign.zones.values());
     }
-    for (Entry<GUID, Zone> entry : zonesToCopy.entrySet()) {
-      Zone copy = new Zone(entry.getValue(), true);
-      zones.put(copy.getId(), copy);
+    for (var zone : zonesToCopy) {
+      putZone(new Zone(zone, true));
     }
+
     campaignProperties = new CampaignProperties(campaign.campaignProperties);
     macroButtonProperties =
         new ArrayList<MacroButtonProperties>(campaign.getMacroButtonPropertiesArray());
@@ -726,8 +725,7 @@ public class Campaign implements Serializable {
         dto.getGmMacroButtonPropertiesList().stream()
             .map(MacroButtonProperties::fromDto)
             .collect(Collectors.toList());
-    var zoneList = dto.getZonesList().stream().map(Zone::fromDto).toList();
-    zoneList.forEach(z -> campaign.zones.put(z.getId(), z));
+    dto.getZonesList().stream().map(Zone::fromDto).forEach(campaign::putZone);
     return campaign;
   }
 
