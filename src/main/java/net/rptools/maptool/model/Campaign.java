@@ -165,7 +165,7 @@ public class Campaign implements Serializable {
      *  map must lock the map.
      */
     Map<GUID, Zone> zonesToCopy;
-    synchronized (zones) {
+    synchronized (campaign.zones) {
       zonesToCopy = new LinkedHashMap<>(campaign.zones);
     }
     for (Entry<GUID, Zone> entry : zonesToCopy.entrySet()) {
