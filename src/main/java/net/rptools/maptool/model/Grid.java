@@ -31,7 +31,8 @@ import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.tool.PointerTool;
 import net.rptools.maptool.client.walker.WalkerMetric;
 import net.rptools.maptool.client.walker.ZoneWalker;
-import net.rptools.maptool.events.MapToolEventBus;
+import net.rptools.maptool.events.MTEvent;
+import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.zones.GridChanged;
 import net.rptools.maptool.server.proto.GridDto;
 import net.rptools.maptool.util.GraphicsUtil;
@@ -67,6 +68,8 @@ public abstract class Grid {
   private int offsetX = 0;
   private int offsetY = 0;
   private int size;
+
+  public transient Reactor<MTEvent> reactor = new Reactor<>();
 
   public Grid(int size, int offsetX, int offsetY) {
     this.size = size;
@@ -562,7 +565,7 @@ public abstract class Grid {
 
   private void fireGridChanged() {
     getGridShapeCache().clear();
-    new MapToolEventBus().getMainEventBus().post(new GridChanged(getZone()));
+    reactor.post(new GridChanged(getZone()));
   }
 
   /**

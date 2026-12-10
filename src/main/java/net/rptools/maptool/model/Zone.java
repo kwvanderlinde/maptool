@@ -723,6 +723,8 @@ public class Zone {
 
     grid = zone.grid.copy();
     grid.setZone(this);
+    reactor.subscribe(grid.reactor, this::onGridEvent);
+
     gridColor = zone.gridColor;
     unitsPerCell = zone.unitsPerCell;
     tokenVisionDistance = zone.tokenVisionDistance;
@@ -855,8 +857,11 @@ public class Zone {
   }
 
   public void setGrid(Grid grid) {
+    reactor.unsubscribe(this.grid.reactor);
     this.grid = grid;
     grid.setZone(this);
+    this.reactor.subscribe(grid.reactor, this::onGridEvent);
+
     // invoke later to prevent firing with null zone during initialisation
     ModelThread.invokeLater(
         () -> new MapToolEventBus().getMainEventBus().post(new GridChanged(this)));
@@ -2172,6 +2177,12 @@ public class Zone {
   // Backward compatibility
   @SuppressWarnings("ConstantConditions")
   protected Object readResolve() {
+    reactor = new Reactor<>();
+
+    for (var token : tokenMap.values()) {
+      reactor.subscribe(token.reactor, this::onTokenEvent);
+    }
+
     if (tokenVisionDistance == 0) {
       // 1.3b19
       tokenVisionDistance = DEFAULT_TOKEN_VISION_DISTANCE;
@@ -2184,8 +2195,11 @@ public class Zone {
     }
 
     grid.setZone(this);
+    reactor.subscribe(grid.reactor, this::onGridEvent);
+
     for (var token : tokenMap.values()) {
       token.setZone(this);
+      reactor.subscribe(token.reactor, this::onTokenEvent);
     }
 
     // 1.3b76 -> 1.3b77
@@ -2284,15 +2298,15 @@ public class Zone {
       walls = new WallTopology();
     }
 
-    reactor = new Reactor<>();
-    for (var token : tokenMap.values()) {
-      reactor.subscribe(token.reactor, this::onTokenEvent);
-    }
-
     return this;
   }
 
   private MTEvent onTokenEvent(MTEvent event) {
+    // TODO Handle in any necessary way, e.g., topology changes.
+    return event;
+  }
+
+  private MTEvent onGridEvent(MTEvent event) {
     // TODO Handle in any necessary way, e.g., topology changes.
     return event;
   }
@@ -2361,6 +2375,7 @@ public class Zone {
     zone.id = GUID.fromDto(dto.getId());
     zone.grid = Grid.fromDto(dto.getGrid());
     zone.grid.setZone(zone);
+    zone.reactor.subscribe(zone.grid.reactor, zone::onGridEvent);
     zone.gridColor = dto.getGridColor();
     zone.imageScaleX = dto.getImageScaleX();
     zone.imageScaleY = dto.getImageScaleY();
