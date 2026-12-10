@@ -450,6 +450,9 @@ dependencies {
     implementation project(':clientserver')
     implementation project(':messages')
 
+    // Source: https://mvnrepository.com/artifact/io.reactivex.rxjava3/rxjava
+    implementation("io.reactivex.rxjava3:rxjava:3.1.12")
+
     annotationProcessor(libs.log4j.core)
     implementation(libs.bundles.log4j)
     implementation(libs.slf4j.simple)
