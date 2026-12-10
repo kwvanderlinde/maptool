@@ -1623,25 +1623,7 @@ public class Zone {
    * @param token the Token to be added to this zone
    */
   public void putToken(Token token) {
-    boolean newToken = !tokenMap.containsKey(token.getId());
-
-    token.setZone(this);
-    tokenMap.put(token.getId(), token);
-
-    // LATER: optimize this
-    tokenOrderedList.remove(token);
-    tokenOrderedList.add(token);
-    tokenOrderedList.sort(TOKEN_Z_ORDER_COMPARATOR);
-
-    if (newToken) {
-      new MapToolEventBus()
-          .getMainEventBus()
-          .post(new TokensAdded(this, Collections.singletonList(token)));
-    } else {
-      new MapToolEventBus()
-          .getMainEventBus()
-          .post(new TokensChanged(this, Collections.singletonList(token)));
-    }
+    putTokens(List.of(token));
   }
 
   /**
@@ -1665,20 +1647,22 @@ public class Zone {
    *
    * @param tokens List of Tokens to be added to this zone
    */
-  @Deprecated
   public void putTokens(List<Token> tokens) {
-    Collection<Token> values = tokenMap.values();
+    var addedTokens = new ArrayList<Token>();
+    var changedTokens = new ArrayList<Token>();
 
-    List<Token> addedTokens = new LinkedList<Token>(tokens);
-    addedTokens.removeAll(values);
-
-    List<Token> changedTokens = new LinkedList<Token>(tokens);
-    changedTokens.retainAll(values);
-
-    for (Token t : tokens) {
-      t.setZone(this);
-      tokenMap.put(t.getId(), t);
+    for (Token token : tokens) {
+      token.setZone(this);
+      var old = tokenMap.put(token.getId(), token);
+      if (old != null) {
+        old.setZone(null);
+        tokenOrderedList.remove(old);
+        changedTokens.add(token);
+      } else {
+        addedTokens.add(token);
+      }
     }
+
     tokenOrderedList.removeAll(tokens);
     tokenOrderedList.addAll(tokens);
     tokenOrderedList.sort(TOKEN_Z_ORDER_COMPARATOR);
@@ -1697,15 +1681,7 @@ public class Zone {
    * @param id the id of the token
    */
   public void removeToken(GUID id) {
-    Token token = tokenMap.remove(id);
-    if (token != null) {
-      token.setZone(null);
-
-      tokenOrderedList.remove(token);
-      new MapToolEventBus()
-          .getMainEventBus()
-          .post(new TokensRemoved(this, Collections.singletonList(token)));
-    }
+    removeTokens(List.of(id));
   }
 
   /**
@@ -1715,19 +1691,16 @@ public class Zone {
    */
   public void removeTokens(List<GUID> ids) {
     List<Token> removedTokens = new ArrayList<>();
-    if (ids != null) {
-      for (GUID id : ids) {
-        Token token = tokenMap.remove(id);
-        if (token != null) {
-          token.setZone(null);
-
-          tokenOrderedList.remove(token);
-          removedTokens.add(token);
-        }
+    for (GUID id : ids) {
+      Token token = tokenMap.remove(id);
+      if (token != null) {
+        token.setZone(null);
+        tokenOrderedList.remove(token);
+        removedTokens.add(token);
       }
-      if (!removedTokens.isEmpty()) {
-        new MapToolEventBus().getMainEventBus().post(new TokensRemoved(this, removedTokens));
-      }
+    }
+    if (!removedTokens.isEmpty()) {
+      new MapToolEventBus().getMainEventBus().post(new TokensRemoved(this, removedTokens));
     }
   }
 
@@ -2389,14 +2362,7 @@ public class Zone {
     dto.getLabelsList().stream()
         .map(d -> Label.fromDto(d))
         .forEach(l -> zone.labels.put(l.getId(), l));
-    dto.getTokensList().stream()
-        .map(t -> Token.fromDto(t))
-        .forEach(
-            t -> {
-              t.setZone(zone);
-              zone.tokenMap.put(t.getId(), t);
-              zone.tokenOrderedList.add(t);
-            });
+    dto.getTokensList().stream().map(t -> Token.fromDto(t)).forEach(zone::putToken);
     zone.tokenOrderedList.sort(TOKEN_Z_ORDER_COMPARATOR);
     dto.getExposedAreaMetaMap()
         .forEach(
