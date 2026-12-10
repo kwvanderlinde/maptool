@@ -26,7 +26,7 @@ public class GridlessGridTest {
 
   @BeforeEach
   void setUp() {
-    this.grid = new GridlessGrid();
+    this.grid = new GridlessGrid(100, 0, 0);
   }
 
   @ParameterizedTest

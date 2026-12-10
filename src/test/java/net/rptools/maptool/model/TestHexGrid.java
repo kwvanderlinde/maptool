@@ -26,7 +26,7 @@ class TestHexGrid {
   void testConvertCellToZone() {
     int start = -100;
     // int start = 0;
-    HexGrid grid = new HexGridHorizontal();
+    HexGrid grid = new HexGridHorizontal(100, HexGrid.REGULAR_HEX_RATIO, 0, 0);
     for (int y = start; y < 100; y++) {
       for (int x = start; x < 100; x++) {
         CellPoint cp = new CellPoint(x, y);

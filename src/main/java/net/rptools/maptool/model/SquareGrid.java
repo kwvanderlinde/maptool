@@ -64,6 +64,15 @@ public final class SquareGrid extends Grid {
         }
       };
 
+  public SquareGrid(int size, int offsetX, int offsetY) {
+    super(size, offsetX, offsetY);
+  }
+
+  @Override
+  public SquareGrid copy() {
+    return new SquareGrid(getSize(), getOffsetX(), getOffsetY());
+  }
+
   @Override
   public GridType getType() {
     return GridType.Square;

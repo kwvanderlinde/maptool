@@ -52,6 +52,15 @@ public class GridlessGrid extends Grid {
         }
       };
 
+  public GridlessGrid(int size, int offsetX, int offsetY) {
+    super(size, offsetX, offsetY);
+  }
+
+  @Override
+  public GridlessGrid copy() {
+    return new GridlessGrid(getSize(), getOffsetX(), getOffsetY());
+  }
+
   @Override
   public GridType getType() {
     return GridType.None;

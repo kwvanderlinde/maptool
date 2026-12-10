@@ -47,6 +47,15 @@ import net.rptools.maptool.client.walker.astar.AStarVertHexEuclideanWalker;
 public final class HexGridVertical extends HexGrid {
   private static final Map<Integer, Area> gridShapeCache = new ConcurrentHashMap<>();
 
+  public HexGridVertical(int size, double hexRatio, int offsetX, int offsetY) {
+    super(size, hexRatio, offsetX, offsetY);
+  }
+
+  @Override
+  public HexGridVertical copy() {
+    return new HexGridVertical(getSize(), getHexRatio(), getOffsetX(), getOffsetY());
+  }
+
   @Override
   public GridType getType() {
     return GridType.HexVertical;

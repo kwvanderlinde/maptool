@@ -26,7 +26,7 @@ public class SquareGridTest {
 
   @BeforeEach
   void setUp() {
-    this.grid = new SquareGrid();
+    this.grid = new SquareGrid(100, 0, 0);
   }
 
   @ParameterizedTest

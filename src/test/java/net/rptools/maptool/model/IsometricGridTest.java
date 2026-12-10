@@ -26,7 +26,7 @@ public class IsometricGridTest {
 
   @BeforeEach
   void setUp() {
-    this.grid = new IsometricGrid();
+    this.grid = new IsometricGrid(100, 0, 0);
   }
 
   @ParameterizedTest

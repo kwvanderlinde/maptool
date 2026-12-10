@@ -26,7 +26,7 @@ public class HexGridVerticalTest {
 
   @BeforeEach
   void setUp() {
-    this.grid = new HexGridVertical();
+    this.grid = new HexGridVertical(100, HexGrid.REGULAR_HEX_RATIO, 0, 0);
   }
 
   @ParameterizedTest

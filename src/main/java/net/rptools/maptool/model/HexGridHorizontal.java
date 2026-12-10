@@ -46,6 +46,15 @@ import net.rptools.maptool.client.walker.astar.AStarHorizHexEuclideanWalker;
 public final class HexGridHorizontal extends HexGrid {
   private static final Map<Integer, Area> gridShapeCache = new ConcurrentHashMap<>();
 
+  public HexGridHorizontal(int size, double hexRatio, int offsetX, int offsetY) {
+    super(size, hexRatio, offsetX, offsetY);
+  }
+
+  @Override
+  public HexGridHorizontal copy() {
+    return new HexGridHorizontal(getSize(), getHexRatio(), getOffsetX(), getOffsetY());
+  }
+
   @Override
   public GridType getType() {
     return GridType.HexHorizontal;

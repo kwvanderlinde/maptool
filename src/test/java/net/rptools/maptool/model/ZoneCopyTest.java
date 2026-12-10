@@ -26,7 +26,7 @@ class ZoneCopyTest {
   @BeforeEach
   void setUp() {
     zone = new Zone();
-    zone.setGrid(new SquareGrid());
+    zone.setGrid(new SquareGrid(100, 0, 0));
     token = new Token();
     zone.putToken(token);
   }

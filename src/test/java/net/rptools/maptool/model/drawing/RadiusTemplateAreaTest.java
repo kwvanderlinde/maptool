@@ -28,7 +28,7 @@ public class RadiusTemplateAreaTest {
   private RadiusTemplate testRadiusTemplate(ZonePoint vertex, int radius) {
     Campaign testCampaign = new Campaign();
     Zone testZone = new Zone();
-    Grid testGrid = new SquareGrid();
+    Grid testGrid = new SquareGrid(100, 0, 0);
     testGrid.setSize(50);
     testZone.setGrid(testGrid);
     testCampaign.putZone(testZone);
@@ -48,7 +48,7 @@ public class RadiusTemplateAreaTest {
   void testRadiusDrawingArea() throws Exception {
     Campaign testCampaign = new Campaign();
     Zone testZone = new Zone();
-    Grid testGrid = new SquareGrid();
+    Grid testGrid = new SquareGrid(100, 0, 0);
     testGrid.setSize(50);
     testZone.setGrid(testGrid);
     testCampaign.putZone(testZone);

@@ -38,6 +38,15 @@ public final class IsometricGrid extends Grid {
   private static final BufferedImage pathHighlight =
       RessourceManager.getImage(Images.GRID_BORDER_ISOMETRIC);
 
+  public IsometricGrid(int size, int offsetX, int offsetY) {
+    super(size, offsetX, offsetY);
+  }
+
+  @Override
+  public IsometricGrid copy() {
+    return new IsometricGrid(getSize(), getOffsetX(), getOffsetY());
+  }
+
   @Override
   public GridType getType() {
     return GridType.Isometric;

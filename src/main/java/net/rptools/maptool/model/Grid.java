@@ -43,7 +43,7 @@ import org.apache.logging.log4j.Logger;
  *
  * @author trevor
  */
-public abstract class Grid implements Cloneable {
+public abstract class Grid {
 
   /**
    * The minimum grid size (minimum on any dimension). The default value is 9 because the algorithm
@@ -68,18 +68,14 @@ public abstract class Grid implements Cloneable {
   private int offsetY = 0;
   private int size;
 
-  public Grid() {
-    setSize(AppPreferences.defaultGridSize.get());
-  }
-
-  public Grid(Grid grid) {
-    setSize(grid.getSize());
-    setOffset(grid.offsetX, grid.offsetY);
+  public Grid(int size, int offsetX, int offsetY) {
+    this.size = size;
+    this.offsetX = offsetX;
+    this.offsetY = offsetY;
   }
 
   protected Object readResolve() {
-    cellShape = createCellShape();
-    return this;
+    return copy();
   }
 
   public abstract GridType getType();
@@ -172,10 +168,7 @@ public abstract class Grid implements Cloneable {
     return false; // only square & iso use metrics
   }
 
-  @Override
-  public Object clone() throws CloneNotSupportedException {
-    return super.clone();
-  }
+  public abstract Grid copy();
 
   /**
    * Returns Coordinates in Cell-space of a {@link ZonePoint}.
@@ -271,6 +264,9 @@ public abstract class Grid implements Cloneable {
   }
 
   public Area getCellShape() {
+    if (cellShape == null) {
+      cellShape = createCellShape();
+    }
     return cellShape;
   }
 
@@ -348,7 +344,7 @@ public abstract class Grid implements Cloneable {
    */
   public void setSize(int size) {
     this.size = constrainSize(size);
-    cellShape = createCellShape();
+    this.cellShape = null;
     fireGridChanged();
   }
 
@@ -958,30 +954,25 @@ public abstract class Grid implements Cloneable {
   }
 
   public static Grid fromDto(GridDto dto) {
-    Runnable postProcess = () -> {};
     Grid grid =
         switch (dto.getTypeCase()) {
-          case GRIDLESS_GRID -> new GridlessGrid();
+          case GRIDLESS_GRID -> new GridlessGrid(dto.getSize(), dto.getOffsetX(), dto.getOffsetY());
           case HEX_GRID -> {
             var hexDto = dto.getHexGrid();
-            var hexGrid = hexDto.getVertical() ? new HexGridVertical() : new HexGridHorizontal();
-            postProcess = () -> hexGrid.readDto(hexDto);
-            yield hexGrid;
+            yield hexDto.getVertical()
+                ? new HexGridVertical(
+                    dto.getSize(), hexDto.getHexRatio(), dto.getOffsetX(), dto.getOffsetY())
+                : new HexGridHorizontal(
+                    dto.getSize(), hexDto.getHexRatio(), dto.getOffsetX(), dto.getOffsetY());
           }
-          case SQUARE_GRID -> new SquareGrid();
-          case ISOMETRIC_GRID -> new IsometricGrid();
+          case SQUARE_GRID -> new SquareGrid(dto.getSize(), dto.getOffsetX(), dto.getOffsetY());
+          case ISOMETRIC_GRID ->
+              new IsometricGrid(dto.getSize(), dto.getOffsetX(), dto.getOffsetY());
           default -> {
             log.error("Unrecognized Grid DTO: {}. Defaulting to square grid", dto.getTypeCase());
-            yield new SquareGrid();
+            yield new SquareGrid(dto.getSize(), dto.getOffsetX(), dto.getOffsetY());
           }
         };
-
-    grid.offsetX = dto.getOffsetX();
-    grid.offsetY = dto.getOffsetY();
-    grid.size = dto.getSize();
-    postProcess.run();
-
-    grid.cellShape = grid.createCellShape();
 
     return grid;
   }

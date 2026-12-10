@@ -27,7 +27,7 @@ public class ConeTemplateAreaTest {
       ZonePoint vertex, int radius, AbstractTemplate.Direction direction) {
     Campaign testCampaign = new Campaign();
     Zone testZone = new Zone();
-    Grid testGrid = new SquareGrid();
+    Grid testGrid = new SquareGrid(100, 0, 0);
     testGrid.setSize(50);
     testZone.setGrid(testGrid);
     testCampaign.putZone(testZone);
@@ -48,7 +48,7 @@ public class ConeTemplateAreaTest {
   void testRDrawingArea() throws Exception {
     Campaign testCampaign = new Campaign();
     Zone testZone = new Zone();
-    Grid testGrid = new SquareGrid();
+    Grid testGrid = new SquareGrid(100, 0, 0);
     testGrid.setSize(50);
     testZone.setGrid(testGrid);
     testCampaign.putZone(testZone);

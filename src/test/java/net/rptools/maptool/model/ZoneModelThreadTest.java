@@ -56,7 +56,7 @@ public class ZoneModelThreadTest {
         };
     new MapToolEventBus().getMainEventBus().register(subscriber);
 
-    var grid = new SquareGrid();
+    var grid = new SquareGrid(100, 0, 0);
     ModelThread.invokeAndWait(
         () -> {
           zone.setGrid(grid);

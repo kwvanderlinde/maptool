@@ -67,8 +67,20 @@ public abstract class HexGrid extends Grid {
           return false;
         }
       };
+
   protected static final BufferedImage pathHighlight =
       RessourceManager.getImage(Images.GRID_BORDER_HEX);
+
+  public HexGrid(int size, double hexRatio, int offsetX, int offsetY) {
+    super(size, offsetX, offsetY);
+    this.hexRatio = hexRatio;
+
+    // Update internal variables to agree with the new dimensions.
+    minorRadius = size / 2.;
+    // Since we're just scaling a regular hexagon, these simple relations still hold.
+    edgeLength = minorRadius / hexRatio;
+    edgeProjection = edgeLength / 2;
+  }
 
   @Override
   public Point2D.Double getCenterOffset() {
@@ -85,6 +97,10 @@ public abstract class HexGrid extends Grid {
 
   /** Distance from centerpoint to middle of a face. Set to gridSize/2. */
   private transient double minorRadius;
+
+  public double getHexRatio() {
+    return hexRatio;
+  }
 
   public double getMinorRadius() {
     return minorRadius;
@@ -186,11 +202,6 @@ public abstract class HexGrid extends Grid {
    */
   public double getCellOffsetU() {
     return -getURadius();
-  }
-
-  protected Object readResolve() {
-    setDimensions(getSize(), getSize() / hexRatio);
-    return super.readResolve();
   }
 
   @Override
@@ -547,11 +558,6 @@ public abstract class HexGrid extends Grid {
   protected Area getScaledGridArea(Token token, int gridRadius) {
     gridRadius += (int) (token.getFootprint(this).getBounds(this).getWidth() / getSize() / 2);
     return getGridAreaFromCache(gridRadius).createTransformedArea(getGridOffset(token));
-  }
-
-  protected void readDto(HexGridDto dto) {
-    hexRatio = dto.getHexRatio();
-    setDimensions(getSize(), getSize() / hexRatio);
   }
 
   protected void fillDto(GridDto.Builder dto) {
