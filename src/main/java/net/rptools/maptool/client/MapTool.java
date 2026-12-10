@@ -107,9 +107,7 @@ import net.rptools.maptool.model.player.PlayerDatabaseFactory;
 import net.rptools.maptool.model.player.PlayerZoneListener;
 import net.rptools.maptool.model.player.ServerSidePlayerDatabase;
 import net.rptools.maptool.model.zones.TokensAdded;
-import net.rptools.maptool.model.zones.TokensRemoved;
 import net.rptools.maptool.model.zones.ZoneAdded;
-import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.MapToolServer;
 import net.rptools.maptool.server.ServerCommand;
 import net.rptools.maptool.server.ServerConfig;
@@ -1131,16 +1129,6 @@ public class MapTool {
     return gms;
   }
 
-  public static void removeZone(Zone zone) {
-    MapTool.serverCommand().removeZone(zone.getId());
-    MapTool.getFrame().removeZoneRenderer(MapTool.getFrame().getZoneRenderer(zone.getId()));
-    MapTool.getCampaign().removeZone(zone.getId());
-
-    // Now we have fire off adding the tokens in the zone
-    new MapToolEventBus().getMainEventBus().post(new TokensRemoved(zone, zone.getAllTokens()));
-    new MapToolEventBus().getMainEventBus().post(new ZoneRemoved(zone));
-  }
-
   public static void addZone(Zone zone) {
     addZone(zone, true);
   }
@@ -1160,7 +1148,7 @@ public class MapTool {
     // Now that clients know about the new zone, we can delete the single empty zone. Otherwise
     // clients would not have anything to switch to, and they would get all confused.
     if (zoneToRemove != null) {
-      removeZone(zoneToRemove);
+      MapTool.serverCommand().removeZone(zoneToRemove.getId());
       changeZone = true;
     }
 

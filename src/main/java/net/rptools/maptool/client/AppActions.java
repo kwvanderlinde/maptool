@@ -1299,7 +1299,7 @@ public class AppActions {
           if (!MapTool.confirm("msg.confirm.removeZone")) {
             return;
           }
-          MapTool.removeZone(renderer.getZone());
+          MapTool.serverCommand().removeZone(renderer.getZone().getId());
         }
       };
 

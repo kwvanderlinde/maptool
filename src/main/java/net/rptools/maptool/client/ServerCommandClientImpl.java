@@ -152,6 +152,8 @@ public class ServerCommandClientImpl implements ServerCommand {
   }
 
   public void removeZone(GUID zoneGUID) {
+    client.getCampaign().removeZone(zoneGUID);
+
     var msg = RemoveZoneMsg.newBuilder().setZoneGuid(zoneGUID.toString());
     makeServerCall(Message.newBuilder().setRemoveZoneMsg(msg).build());
   }
