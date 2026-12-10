@@ -167,7 +167,7 @@ public class MapToolClient {
   }
 
   private MTEvent onCampaignEvent(MTEvent event) {
-    // TODO Publish on the event bus.
+    MapToolEventBus.get().post(event);
     return event;
   }
 
