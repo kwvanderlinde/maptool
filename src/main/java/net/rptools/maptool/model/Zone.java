@@ -440,7 +440,7 @@ public class Zone {
 
   private GUID id = new GUID(); // Ideally would be 'final', but that complicates imported()
 
-  private Grid grid;
+  private Grid grid = new SquareGrid(100, 0, 0);
   private int gridColor = Color.black.getRGB();
   private float imageScaleX = 1;
   private float imageScaleY = 1;
