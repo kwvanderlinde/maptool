@@ -989,7 +989,7 @@ public class MapTool {
     AssetManager.updateRepositoryList();
     MapTool.getFrame().getCampaignPanel().reset();
     MapTool.getFrame().getGmPanel().reset();
-    UserDefinedMacroFunctions.getInstance().handleCampaignLoadMacroEvent();
+    UserDefinedMacroFunctions.getInstance().handleCampaignLoadMacroEvent(campaign);
   }
 
   public static AssetTransferManager getAssetTransferManager() {

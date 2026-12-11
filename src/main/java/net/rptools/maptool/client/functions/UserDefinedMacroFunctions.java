@@ -33,6 +33,7 @@ import net.rptools.maptool.client.functions.json.JSONMacroFunctions;
 import net.rptools.maptool.client.ui.macrobuttons.buttons.MacroButtonPrefs;
 import net.rptools.maptool.client.ui.syntax.MapToolScriptSyntax;
 import net.rptools.maptool.language.I18N;
+import net.rptools.maptool.model.Campaign;
 import net.rptools.maptool.model.MacroButtonProperties;
 import net.rptools.maptool.model.Token;
 import net.rptools.maptool.model.library.LibraryManager;
@@ -234,8 +235,8 @@ public class UserDefinedMacroFunctions implements Function, AdditionalFunctionDe
    * Handles the {@value #ON_LOAD_CAMPAIGN_CALLBACK} macro event. Suppresses chat output on the
    * called macros.
    */
-  public void handleCampaignLoadMacroEvent() {
-    List<Token> libTokens = EventMacroUtil.getEventMacroTokens(ON_LOAD_CAMPAIGN_CALLBACK);
+  public void handleCampaignLoadMacroEvent(Campaign campaign) {
+    List<Token> libTokens = EventMacroUtil.getEventMacroTokens(ON_LOAD_CAMPAIGN_CALLBACK, campaign);
     String prefix = ON_LOAD_CAMPAIGN_CALLBACK + "@";
     for (Token handler : libTokens) {
       EventMacroUtil.callEventHandlerOld(

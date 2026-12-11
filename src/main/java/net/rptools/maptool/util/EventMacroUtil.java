@@ -22,6 +22,7 @@ import net.rptools.maptool.client.MapToolVariableResolver;
 import net.rptools.maptool.client.functions.exceptions.*;
 import net.rptools.maptool.client.macro.MacroLocationFactory;
 import net.rptools.maptool.language.I18N;
+import net.rptools.maptool.model.Campaign;
 import net.rptools.maptool.model.TextMessage;
 import net.rptools.maptool.model.Token;
 import net.rptools.maptool.model.Zone;
@@ -43,9 +44,9 @@ public class EventMacroUtil {
    * @param macroCallback the macro name to find
    * @return a (possibly empty) list of Lib:tokens that contain the requested macro
    */
-  public static List<Token> getEventMacroTokens(final String macroCallback) {
+  public static List<Token> getEventMacroTokens(final String macroCallback, Campaign campaign) {
     List<Token> found = new ArrayList<>();
-    for (Zone zone : MapTool.getClient().getCampaign().getZones()) {
+    for (Zone zone : campaign.getZones()) {
       List<Token> tokenList =
           zone.getTokensFiltered(t -> t.getName().toLowerCase().startsWith("lib:"));
       var nonGms = MapTool.getNonGMs();
