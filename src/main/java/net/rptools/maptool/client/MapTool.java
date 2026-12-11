@@ -926,6 +926,8 @@ public class MapTool {
     client.setCampaign(campaign);
 
     clientFrame.clearZoneRendererList();
+    // TODO Doesn't this have to happen on zone removal as well. Shouldn't the initiative panel be
+    //  listening for events?
     clientFrame.getInitiativePanel().setZone(null);
     clientFrame.getLookupTablePanel().reset();
     clientFrame.clearTokenTree();

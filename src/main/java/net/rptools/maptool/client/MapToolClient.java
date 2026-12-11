@@ -43,6 +43,7 @@ import net.rptools.maptool.model.player.LocalPlayer;
 import net.rptools.maptool.model.player.Player;
 import net.rptools.maptool.model.player.PlayerDatabase;
 import net.rptools.maptool.model.player.PlayerDatabaseFactory;
+import net.rptools.maptool.model.zones.TokensRemoved;
 import net.rptools.maptool.server.ClientHandshake;
 import net.rptools.maptool.server.MapToolServer;
 import net.rptools.maptool.server.ServerCommand;
@@ -362,10 +363,14 @@ public class MapToolClient {
   }
 
   public void setCampaign(Campaign campaign) {
+    // Remove the old campaign.
     this.reactor.unsubscribe(this.campaign.reactor);
+    // TODO For each zone, TokensRemoved and ZoneRemoved
 
     this.campaign = campaign;
     this.reactor.subscribe(this.campaign.reactor, this::onCampaignEvent);
+
+    // TODO For each zone, ZoneAdded and TokensAdded
   }
 
   /** Adds the zone to the campaign, and optionally sets the current zone. */
