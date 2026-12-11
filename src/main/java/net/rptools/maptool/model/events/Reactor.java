@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class Reactor<EventT> {
-  private final Subject<EventT> subject = PublishSubject.create();
+  public final Subject<EventT> subject = PublishSubject.create();
   private final Map<Reactor<?>, Disposable> subscriptions = new HashMap<>();
 
   public Reactor() {}

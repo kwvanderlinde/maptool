@@ -109,6 +109,12 @@ public class MapToolClient {
       ServerPolicy policy,
       PlayerDatabase playerDatabase,
       PublicPrivateKeyStore keyStore) {
+    var disposable =
+        this.reactor.subject.subscribe(
+            event -> {
+              MapToolEventBus.get().post(event);
+            });
+
     this.localServer = localServer;
     this.campaign = campaign;
     this.reactor.subscribe(this.campaign.reactor, this::onCampaignEvent);
@@ -176,7 +182,8 @@ public class MapToolClient {
   }
 
   private MTEvent onCampaignEvent(CampaignEvent event) {
-    MapToolEventBus.get().post(event);
+    // TODO Handle the events in any way necessary.
+    //  E.g., if the curretn zone is removed???? But we abuse that event.
     return event;
   }
 
