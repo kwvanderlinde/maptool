@@ -86,7 +86,6 @@ import net.rptools.maptool.client.ui.theme.RessourceManager;
 import net.rptools.maptool.client.ui.theme.ThemeSupport;
 import net.rptools.maptool.client.ui.zone.PlayerView;
 import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRendererFactory;
 import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.events.TokenHoverListener;
 import net.rptools.maptool.events.ZoneLoadedListener;
@@ -106,8 +105,6 @@ import net.rptools.maptool.model.player.Player;
 import net.rptools.maptool.model.player.PlayerDatabaseFactory;
 import net.rptools.maptool.model.player.PlayerZoneListener;
 import net.rptools.maptool.model.player.ServerSidePlayerDatabase;
-import net.rptools.maptool.model.zones.TokensAdded;
-import net.rptools.maptool.model.zones.ZoneAdded;
 import net.rptools.maptool.server.MapToolServer;
 import net.rptools.maptool.server.ServerCommand;
 import net.rptools.maptool.server.ServerConfig;
@@ -923,72 +920,9 @@ public class MapTool {
     campaign = Objects.requireNonNullElseGet(campaign, Campaign::new);
 
     // Load up the new
-    client.setCampaign(campaign);
-
-    clientFrame.clearZoneRendererList();
-    // TODO Doesn't this have to happen on zone removal as well. Shouldn't the initiative panel be
-    //  listening for events?
-    clientFrame.getInitiativePanel().setZone(null);
-    clientFrame.getLookupTablePanel().reset();
-    clientFrame.clearTokenTree();
-
-    // Find the map to place the player on first. If `defaultZoneId` was provided and is a
-    // visible map, use it. Otherwise fall back to the campaign's configured landing map. If that is
-    // not set or not visible, find the first visible map if there is one.
-    var defaultZone = defaultZoneId == null ? null : campaign.getZone(defaultZoneId);
-    if (defaultZone != null && !defaultZone.isVisible() && !getPlayer().isGM()) {
-      // Disallow maps not visible to the player.
-      defaultZone = null;
-    }
-    if (defaultZone == null) {
-      var landingMapId = campaign.getLandingMapId();
-      if (landingMapId != null) {
-        defaultZone = campaign.getZone(landingMapId);
-      }
-    }
-    if (defaultZone != null && !defaultZone.isVisible() && !getPlayer().isGM()) {
-      // Disallow maps not visible to the player.
-      defaultZone = null;
-    }
-    if (defaultZone == null) {
-      // Just use the first map that is acceptable.
-      for (Zone zone : campaign.getZones()) {
-        if (!zone.isVisible() && !getPlayer().isGM()) {
-          // Disallow maps not visible to the player.
-          continue;
-        }
-
-        defaultZone = zone;
-        break;
-      }
-    }
-
-    // Install new campaign
-    ZoneRenderer currRenderer = null;
-    for (Zone zone : campaign.getZones()) {
-      ZoneRenderer renderer = ZoneRendererFactory.newRenderer(zone);
-      clientFrame.addZoneRenderer(renderer);
-      if (defaultZone != null && defaultZone.getId().equals(zone.getId())) {
-        currRenderer = renderer;
-      }
-      new MapToolEventBus().getMainEventBus().post(new ZoneAdded(zone));
-      // Now we have fire off adding the tokens in the zone
-      new MapToolEventBus().getMainEventBus().post(new TokensAdded(zone, zone.getAllTokens()));
-    }
-
-    clientFrame.setCurrentZoneRenderer(currRenderer);
-    clientFrame.getInitiativePanel().setOwnerPermissions(campaign.isInitiativeOwnerPermissions());
-    clientFrame.getInitiativePanel().setMovementLock(campaign.isInitiativeMovementLock());
-    clientFrame.getInitiativePanel().setInitUseReverseSort(campaign.isInitiativeUseReverseSort());
-    clientFrame
-        .getInitiativePanel()
-        .setInitPanelButtonsDisabled(campaign.isInitiativePanelButtonsDisabled());
-    clientFrame.getInitiativePanel().updateView();
-    clientFrame.getLookupTablePanel().updateView();
+    client.setCampaign(campaign, defaultZoneId);
 
     AssetManager.updateRepositoryList();
-    MapTool.getFrame().getCampaignPanel().reset();
-    MapTool.getFrame().getGmPanel().reset();
     UserDefinedMacroFunctions.getInstance().handleCampaignLoadMacroEvent(campaign);
   }
 

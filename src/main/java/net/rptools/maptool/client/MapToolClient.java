@@ -35,15 +35,21 @@ import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.Campaign;
 import net.rptools.maptool.model.CampaignFactory;
+import net.rptools.maptool.model.GUID;
 import net.rptools.maptool.model.Zone;
 import net.rptools.maptool.model.ZoneFactory;
 import net.rptools.maptool.model.campaign.CampaignManager;
+import net.rptools.maptool.model.events.CampaignAdded;
+import net.rptools.maptool.model.events.CampaignRemoved;
 import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.player.LocalPlayer;
 import net.rptools.maptool.model.player.Player;
 import net.rptools.maptool.model.player.PlayerDatabase;
 import net.rptools.maptool.model.player.PlayerDatabaseFactory;
+import net.rptools.maptool.model.zones.TokensAdded;
 import net.rptools.maptool.model.zones.TokensRemoved;
+import net.rptools.maptool.model.zones.ZoneAdded;
+import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.ClientHandshake;
 import net.rptools.maptool.server.MapToolServer;
 import net.rptools.maptool.server.ServerCommand;
@@ -362,20 +368,66 @@ public class MapToolClient {
     return this.campaign;
   }
 
-  public void setCampaign(Campaign campaign) {
+  public void setCampaign(Campaign campaign, @Nullable GUID defaultZoneId) {
     // Remove the old campaign.
     this.reactor.unsubscribe(this.campaign.reactor);
-    // TODO For each zone, TokensRemoved and ZoneRemoved
+    for (var zone : this.campaign.getZones()) {
+      zone.reactor.post(new TokensRemoved(zone, zone.getAllTokens()));
+      this.campaign.reactor.post(new ZoneRemoved(zone));
+    }
+    this.reactor.post(new CampaignRemoved(this.campaign));
+
+    /*
+     * Find the map to place the player on first. If `defaultZoneId` was provided and is a
+     * visible map, use it. Otherwise fall back to the campaign's configured landing map. If that is
+     * not set or not visible, find the first visible map if there is one.
+     */
+    @Nullable Zone defaultZone;
+    {
+      defaultZone = defaultZoneId == null ? null : campaign.getZone(defaultZoneId);
+      if (defaultZone != null && !defaultZone.isVisible() && !getPlayer().isGM()) {
+        // Disallow maps not visible to the player.
+        defaultZone = null;
+      }
+      if (defaultZone == null) {
+        var landingMapId = campaign.getLandingMapId();
+        if (landingMapId != null) {
+          defaultZone = campaign.getZone(landingMapId);
+        }
+      }
+      if (defaultZone != null && !defaultZone.isVisible() && !getPlayer().isGM()) {
+        // Disallow maps not visible to the player.
+        defaultZone = null;
+      }
+      if (defaultZone == null) {
+        // Just use the first map that is acceptable.
+        for (Zone zone : campaign.getZones()) {
+          if (!zone.isVisible() && !getPlayer().isGM()) {
+            // Disallow maps not visible to the player.
+            continue;
+          }
+
+          defaultZone = zone;
+          break;
+        }
+      }
+    }
 
     this.campaign = campaign;
     this.reactor.subscribe(this.campaign.reactor, this::onCampaignEvent);
+    this.reactor.post(new CampaignAdded(this.campaign));
+    for (var zone : this.campaign.getZones()) {
+      this.campaign.reactor.post(new ZoneAdded(zone));
+      zone.reactor.post(new TokensAdded(zone, zone.getAllTokens()));
+    }
 
-    // TODO For each zone, ZoneAdded and TokensAdded
+    if (defaultZone != null) {
+      setCurrentZone(defaultZone);
+    }
   }
 
   /** Adds the zone to the campaign, and optionally sets the current zone. */
   public void addZone(Zone zone, boolean changeZone) {
-    // TODO If the only zone is a blank one, replace it.
     Zone zoneToRemove = null;
     {
       var allZones = this.campaign.getZones();

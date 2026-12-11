@@ -117,7 +117,7 @@ public class MapToolLineParserTest {
   @Test
   public void testMacroChangesTokenProperty() throws ParserException {
     // We need the campaign to have the "Strength" property defined.
-    MapTool.getClient().setCampaign(CampaignFactory.createBasicCampaign());
+    MapTool.getClient().setCampaign(CampaignFactory.createBasicCampaign(), null);
 
     Token token = new Token();
     token.setProperty("Strength", "1");

@@ -106,6 +106,8 @@ import net.rptools.maptool.model.drawing.DrawablePaint;
 import net.rptools.maptool.model.drawing.DrawableTexturePaint;
 import net.rptools.maptool.model.drawing.DrawnElement;
 import net.rptools.maptool.model.drawing.Pen;
+import net.rptools.maptool.model.events.CampaignAdded;
+import net.rptools.maptool.model.events.CampaignRemoved;
 import net.rptools.maptool.model.zones.ZoneAdded;
 import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.util.ImageManager;
@@ -1959,6 +1961,35 @@ public class MapToolFrame extends DefaultDockableHolder implements WindowListene
     public FullScreenFrame() {
       setUndecorated(true);
     }
+  }
+
+  @Subscribe
+  void onCampaignRemoved(CampaignRemoved event) {
+    clearZoneRendererList();
+    getInitiativePanel().setZone(null);
+    getLookupTablePanel().reset();
+    clearTokenTree();
+  }
+
+  @Subscribe
+  void onCampaignAdded(CampaignAdded event) {
+    // This all used to be in MapTool#setCampaign(Campaign, GUID).
+    // There may be a better way or place for this.
+
+    clearZoneRendererList();
+    getLookupTablePanel().reset();
+    clearTokenTree();
+
+    getInitiativePanel().setOwnerPermissions(event.campaign().isInitiativeOwnerPermissions());
+    getInitiativePanel().setMovementLock(event.campaign().isInitiativeMovementLock());
+    getInitiativePanel().setInitUseReverseSort(event.campaign().isInitiativeUseReverseSort());
+    getInitiativePanel()
+        .setInitPanelButtonsDisabled(event.campaign().isInitiativePanelButtonsDisabled());
+
+    getInitiativePanel().updateView();
+    getLookupTablePanel().updateView();
+    getCampaignPanel().reset();
+    getGmPanel().reset();
   }
 
   @Subscribe
