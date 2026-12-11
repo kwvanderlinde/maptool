@@ -2173,10 +2173,6 @@ public class Zone {
   protected Object readResolve() {
     reactor = new Reactor<>();
 
-    for (var token : tokenMap.values()) {
-      reactor.subscribe(token.reactor, this::onTokenEvent);
-    }
-
     if (tokenVisionDistance == 0) {
       // 1.3b19
       tokenVisionDistance = DEFAULT_TOKEN_VISION_DISTANCE;
