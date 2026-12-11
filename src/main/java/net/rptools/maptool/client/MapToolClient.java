@@ -40,6 +40,7 @@ import net.rptools.maptool.model.Zone;
 import net.rptools.maptool.model.ZoneFactory;
 import net.rptools.maptool.model.campaign.CampaignManager;
 import net.rptools.maptool.model.events.CampaignAdded;
+import net.rptools.maptool.model.events.CampaignEvent;
 import net.rptools.maptool.model.events.CampaignRemoved;
 import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.player.LocalPlayer;
@@ -174,7 +175,7 @@ public class MapToolClient {
         keyStore);
   }
 
-  private MTEvent onCampaignEvent(MTEvent event) {
+  private MTEvent onCampaignEvent(CampaignEvent event) {
     MapToolEventBus.get().post(event);
     return event;
   }

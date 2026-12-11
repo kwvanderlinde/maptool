@@ -34,7 +34,6 @@ import net.rptools.maptool.client.ui.MapToolFrame;
 import net.rptools.maptool.client.ui.zone.PlayerView;
 import net.rptools.maptool.client.ui.zone.ZoneView;
 import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
-import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.InitiativeList.TokenInitiative;
 import net.rptools.maptool.model.Token.TerrainModifierOperation;
@@ -47,8 +46,7 @@ import net.rptools.maptool.model.drawing.DrawnElement;
 import net.rptools.maptool.model.drawing.Pen;
 import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.player.Player;
-import net.rptools.maptool.model.tokens.TokenMacroChanged;
-import net.rptools.maptool.model.tokens.TokenPanelChanged;
+import net.rptools.maptool.model.tokens.TokenEvent;
 import net.rptools.maptool.model.topology.MaskTopology;
 import net.rptools.maptool.model.topology.Wall;
 import net.rptools.maptool.model.topology.WallTopology;
@@ -68,6 +66,7 @@ import net.rptools.maptool.model.zones.TokensAdded;
 import net.rptools.maptool.model.zones.TokensChanged;
 import net.rptools.maptool.model.zones.TokensRemoved;
 import net.rptools.maptool.model.zones.WallTopologyChanged;
+import net.rptools.maptool.model.zones.ZoneEvent;
 import net.rptools.maptool.model.zones.ZoneLightingChanged;
 import net.rptools.maptool.server.Mapper;
 import net.rptools.maptool.server.proto.DrawnElementListDto;
@@ -557,7 +556,7 @@ public class Zone {
   private int width;
 
   private transient Map<String, Integer> tokenNumberCache;
-  public transient Reactor<MTEvent> reactor = new Reactor<>();
+  public transient Reactor<ZoneEvent> reactor = new Reactor<>();
 
   {
     drawablesByLayer = new EnumMap<>(Layer.class);
@@ -1196,24 +1195,6 @@ public class Zone {
    */
   public void tokenChanged(Token token) {
     reactor.post(new TokensChanged(this, Collections.singletonList(token)));
-  }
-
-  /**
-   * Fire the event TOKEN_MACRO_CHANGED.
-   *
-   * @param token the token that had its macro changed
-   */
-  public void tokenMacroChanged(Token token) {
-    reactor.post(new TokenMacroChanged(token));
-  }
-
-  /**
-   * Fire the event TOKEN_PANEL_CHANGED.
-   *
-   * @param token the token that had its panel appearance changed
-   */
-  public void tokenPanelChanged(Token token) {
-    reactor.post(new TokenPanelChanged(token));
   }
 
   public void lightsChanged() {
@@ -2291,12 +2272,12 @@ public class Zone {
     return this;
   }
 
-  private MTEvent onTokenEvent(MTEvent event) {
+  private ZoneEvent onTokenEvent(TokenEvent event) {
     // TODO Handle in any necessary way, e.g., topology changes.
     return event;
   }
 
-  private MTEvent onGridEvent(MTEvent event) {
+  private ZoneEvent onGridEvent(GridChanged event) {
     // TODO Handle in any necessary way, e.g., topology changes.
     return event;
   }

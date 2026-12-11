@@ -14,7 +14,7 @@
  */
 package net.rptools.maptool.model.zones;
 
-import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.model.Zone;
+import net.rptools.maptool.model.events.CampaignEvent;
 
-public record ZoneAdded(Zone zone) implements MTEvent {}
+public record ZoneAdded(Zone zone) implements CampaignEvent {}

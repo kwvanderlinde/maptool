@@ -14,7 +14,6 @@
  */
 package net.rptools.maptool.model.tokens;
 
-import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.model.Token;
 
-public record TokenPanelChanged(Token token) implements MTEvent {}
+public record TokenPanelChanged(Token token) implements TokenEvent {}

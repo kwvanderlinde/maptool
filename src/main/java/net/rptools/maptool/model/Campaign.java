@@ -28,12 +28,13 @@ import net.rptools.maptool.client.ui.ToolbarPanel;
 import net.rptools.maptool.client.ui.macrobuttons.panels.AbstractMacroPanel;
 import net.rptools.maptool.client.ui.token.BarTokenOverlay;
 import net.rptools.maptool.client.ui.token.BooleanTokenOverlay;
-import net.rptools.maptool.events.MTEvent;
+import net.rptools.maptool.model.events.CampaignEvent;
 import net.rptools.maptool.model.events.Reactor;
 import net.rptools.maptool.model.sheet.stats.StatSheetProperties;
 import net.rptools.maptool.model.zones.TokensAdded;
 import net.rptools.maptool.model.zones.TokensRemoved;
 import net.rptools.maptool.model.zones.ZoneAdded;
+import net.rptools.maptool.model.zones.ZoneEvent;
 import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.proto.CampaignDto;
 
@@ -103,7 +104,7 @@ public class Campaign implements Serializable {
   /** When a player connects to a server, this will be the map they are sent to at first. */
   private @Nullable GUID landingMapId = null;
 
-  public transient Reactor<MTEvent> reactor = new Reactor<>();
+  public transient Reactor<CampaignEvent> reactor = new Reactor<>();
 
   public Campaign() {
     name = "Default";
@@ -156,7 +157,7 @@ public class Campaign implements Serializable {
     return this;
   }
 
-  private MTEvent onZoneEvent(MTEvent event) {
+  private CampaignEvent onZoneEvent(ZoneEvent event) {
     // TODO Handle in any necessary way, e.g., I don't know.
     return event;
   }

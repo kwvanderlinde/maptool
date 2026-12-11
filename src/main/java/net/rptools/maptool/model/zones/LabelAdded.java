@@ -14,7 +14,6 @@
  */
 package net.rptools.maptool.model.zones;
 
-import net.rptools.maptool.events.MTEvent;
 import net.rptools.maptool.model.Label;
 
-public record LabelAdded(Label label) implements MTEvent {}
+public record LabelAdded(Label label) implements ZoneEvent {}
