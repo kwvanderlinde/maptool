@@ -530,7 +530,7 @@ public class TokenPopupMenu extends AbstractTokenPopupMenu {
               null,
               null)
           == JOptionPane.OK_OPTION) {
-        Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+        Zone zone = getRenderer().getZone();
         for (GUID tokenGUID : selectedTokenSet) {
           Token token = zone.getToken(tokenGUID);
           BigDecimal val = hide.isSelected() ? null : new BigDecimal(slider.getValue() / 100.0);
@@ -548,7 +548,7 @@ public class TokenPopupMenu extends AbstractTokenPopupMenu {
 
     @Override
     protected void executeAction() {
-      ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
+      ZoneRenderer renderer = getRenderer();
       for (GUID tokenGUID : selectedTokenSet) {
         Token token = renderer.getZone().getToken(tokenGUID);
         for (String state : MapTool.getCampaign().getTokenStatesMap().keySet()) {
@@ -579,7 +579,7 @@ public class TokenPopupMenu extends AbstractTokenPopupMenu {
      */
     @Override
     public void actionPerformed(ActionEvent aE) {
-      ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
+      ZoneRenderer renderer = getRenderer();
       for (GUID tokenGUID : selectedTokenSet) {
         Token token = renderer.getZone().getToken(tokenGUID);
         token.setState(
