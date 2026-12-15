@@ -1605,8 +1605,7 @@ public class AppActions {
             return;
           }
 
-          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
-          FogUtil.restoreFoW(renderer);
+          MapTool.serverCommand().clearExposedArea(zone, false);
         }
       };
 
@@ -3022,7 +3021,11 @@ public class AppActions {
         protected void executeAction(@Nonnull Zone zone) {
           var renderer = MapTool.getFrame().getZoneRenderer(zone);
           FogUtil.exposeVisibleArea(
-              renderer, renderer.getOwnedTokens(renderer.getSelectedTokenSet()), true);
+              zone,
+              renderer.getZoneView(),
+              renderer.getPlayerView(),
+              renderer.getOwnedTokens(renderer.getSelectedTokenSet()),
+              true);
         }
       };
 
@@ -3038,7 +3041,7 @@ public class AppActions {
         @Override
         protected void executeAction(@Nonnull Zone zone) {
           var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
-          FogUtil.exposePCArea(renderer);
+          FogUtil.exposePCArea(zone, renderer.getZoneView(), renderer.getPlayerView());
         }
       };
 
@@ -3067,7 +3070,11 @@ public class AppActions {
         @Override
         protected void executeAction(@Nonnull Zone zone) {
           var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
-          FogUtil.exposeLastPath(renderer, renderer.getOwnedTokens(renderer.getSelectedTokenSet()));
+          FogUtil.exposeLastPath(
+              zone,
+              renderer.getZoneView(),
+              renderer.getPlayerView(),
+              renderer.getOwnedTokens(renderer.getSelectedTokenSet()));
         }
       };
 
@@ -3084,7 +3091,11 @@ public class AppActions {
         @Override
         protected void executeAction(@Nonnull Zone zone) {
           var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
-          FogUtil.exposeLastPath(renderer, renderer.getOwnedTokens(renderer.getSelectedTokenSet()));
+          FogUtil.exposeLastPath(
+              zone,
+              renderer.getZoneView(),
+              renderer.getPlayerView(),
+              renderer.getOwnedTokens(renderer.getSelectedTokenSet()));
         }
       };
 

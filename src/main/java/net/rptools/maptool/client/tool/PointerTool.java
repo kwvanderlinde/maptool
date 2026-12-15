@@ -1928,15 +1928,17 @@ public class PointerTool extends DefaultTool {
         }
 
         if (p != null) {
-          FogUtil.exposeVisibleAreaAtWaypoint(renderer, exposeSet, p);
+          FogUtil.exposeVisibleAreaAtWaypoint(
+              renderer.getZone(), renderer.getZoneView(), renderer.getPlayerView(), exposeSet, p);
           return;
         }
 
         // Lee: fog exposure according to reveal type
         if (!zone.getWaypointExposureToggle()) {
-          FogUtil.exposeLastPath(renderer, exposeSet);
+          FogUtil.exposeLastPath(zone, renderer.getZoneView(), renderer.getPlayerView(), exposeSet);
         }
-        FogUtil.exposeVisibleArea(renderer, exposeSet, false);
+        FogUtil.exposeVisibleArea(
+            renderer.getZone(), renderer.getZoneView(), renderer.getPlayerView(), exposeSet, false);
       }
     }
 

@@ -174,7 +174,7 @@ public interface ServerCommand {
 
   void updateExposedAreaMeta(GUID zoneGUID, GUID tokenExposedAreaGUID, ExposedAreaMetaData meta);
 
-  void clearExposedArea(GUID zoneGUID, boolean globalOnly);
+  void clearExposedArea(Zone zone, boolean globalOnly);
 
   void addAddOnLibrary(List<TransferableAddOnLibrary> addOnLibraries);
 

@@ -115,7 +115,7 @@ public class FogOfWarFunctions extends AbstractFunction {
      */
     if (functionName.equalsIgnoreCase("exposePCOnlyArea")) {
       if (zoneRenderer != null) {
-        FogUtil.exposePCArea(zoneRenderer);
+        FogUtil.exposePCArea(zone, zoneRenderer.getZoneView(), zoneRenderer.getPlayerView());
       }
       return "<!---->";
     }
@@ -124,7 +124,7 @@ public class FogOfWarFunctions extends AbstractFunction {
      */
     if (functionName.equalsIgnoreCase("exposeAllOwnedArea")) {
       if (zoneRenderer != null) {
-        FogUtil.exposeAllOwnedArea(zoneRenderer);
+        FogUtil.exposeAllOwnedArea(zone, zoneRenderer.getZoneView(), zoneRenderer.getPlayerView());
       }
       return "<!---->";
     }
@@ -140,9 +140,10 @@ public class FogOfWarFunctions extends AbstractFunction {
           String paramStr = parameters.get(1).toString();
           String delim = parameters.size() >= 3 ? parameters.get(2).toString() : ",";
 
-          tokenSet = getTokenSetFromList(zoneRenderer.getZone(), paramStr, delim);
+          tokenSet = getTokenSetFromList(zone, paramStr, delim);
         }
-        FogUtil.exposeVisibleArea(zoneRenderer, tokenSet, true);
+        FogUtil.exposeVisibleArea(
+            zone, zoneRenderer.getZoneView(), zoneRenderer.getPlayerView(), tokenSet, true);
       }
       return "<!---->";
     }
@@ -151,9 +152,7 @@ public class FogOfWarFunctions extends AbstractFunction {
      * String empty = restoreFOW(optional String mapName)
      */
     if (functionName.equalsIgnoreCase("restoreFOW")) {
-      if (zoneRenderer != null) {
-        FogUtil.restoreFoW(zoneRenderer);
-      }
+      MapTool.serverCommand().clearExposedArea(zone, false);
       return "<!---->";
     }
     throw new ParserException(I18N.getText("macro.function.general.unknownFunction", functionName));

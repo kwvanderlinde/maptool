@@ -30,7 +30,6 @@ import net.rptools.lib.CodeTimer;
 import net.rptools.lib.GeometryUtil;
 import net.rptools.maptool.client.AppUtil;
 import net.rptools.maptool.client.MapTool;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.client.ui.zone.vbl.NodedTopology;
 import net.rptools.maptool.client.ui.zone.vbl.VisibilityProblem;
 import net.rptools.maptool.model.AbstractPoint;
@@ -167,28 +166,19 @@ public class FogUtil {
   }
 
   /**
-   * Expose visible area and previous path of all tokens in the token set. Server and clients are
-   * updated.
-   *
-   * @param renderer the ZoneRenderer of the map
-   * @param tokenSet the set of GUID of the tokens
-   */
-  public static void exposeVisibleArea(final ZoneRenderer renderer, Set<GUID> tokenSet) {
-    exposeVisibleArea(renderer, tokenSet, false);
-  }
-
-  /**
    * Expose the visible area of all tokens in the token set. Server and clients are updated.
    *
-   * @param renderer the ZoneRenderer of the map
+   * @param zone the map
    * @param tokenSet the set of GUID of the tokens
    * @param exposeCurrentOnly show only the current vision be exposed, or the last path too?
    */
   @SuppressWarnings("unchecked")
   public static void exposeVisibleArea(
-      final ZoneRenderer renderer, Set<GUID> tokenSet, boolean exposeCurrentOnly) {
-    final Zone zone = renderer.getZone();
-
+      final Zone zone,
+      ZoneView zoneView,
+      PlayerView playerView,
+      Set<GUID> tokenSet,
+      boolean exposeCurrentOnly) {
     for (GUID tokenGUID : tokenSet) {
       Token token = zone.getToken(tokenGUID);
       if (token == null) {
@@ -219,19 +209,18 @@ public class FogUtil {
           tokenClone.setX(zp.x);
           tokenClone.setY(zp.y);
 
-          renderer.flush(tokenClone);
-          Area tokenVision =
-              renderer.getZoneView().getVisibleArea(tokenClone, renderer.getPlayerView());
+          zoneView.flush(tokenClone);
+          Area tokenVision = zoneView.getVisibleArea(tokenClone, playerView);
           if (tokenVision != null) {
             Set<GUID> filteredToks = new HashSet<GUID>();
             filteredToks.add(tokenClone.getId());
             MapTool.serverCommand().exposeFoW(zone.getId(), tokenVision, filteredToks);
           }
         }
-        renderer.flush(token);
+        zoneView.flush(token);
       } else {
-        renderer.flush(token);
-        Area tokenVision = renderer.getZoneView().getVisibleArea(token, renderer.getPlayerView());
+        zoneView.flush(token);
+        Area tokenVision = zoneView.getVisibleArea(token, playerView);
         if (tokenVision != null) {
           Set<GUID> filteredToks = new HashSet<GUID>();
           filteredToks.add(token.getId());
@@ -242,9 +231,11 @@ public class FogUtil {
   }
 
   public static void exposeVisibleAreaAtWaypoint(
-      final ZoneRenderer renderer, Set<GUID> tokenSet, ZonePoint zp) {
-    final Zone zone = renderer.getZone();
-
+      final Zone zone,
+      final ZoneView zoneView,
+      final PlayerView playerView,
+      Set<GUID> tokenSet,
+      ZonePoint zp) {
     for (GUID tokenGUID : tokenSet) {
       Token token = zone.getToken(tokenGUID);
       if (token == null) {
@@ -260,9 +251,9 @@ public class FogUtil {
       ZonePoint zpStart = new ZonePoint(token.getX(), token.getY());
       token.setX(zp.x);
       token.setY(zp.y);
-      renderer.flush(token);
+      zoneView.flush(token);
 
-      Area tokenVision = renderer.getZoneView().getVisibleArea(token, renderer.getPlayerView());
+      Area tokenVision = zoneView.getVisibleArea(token, playerView);
       if (tokenVision != null) {
         Set<GUID> filteredToks = new HashSet<GUID>();
         filteredToks.add(token.getId());
@@ -271,7 +262,7 @@ public class FogUtil {
 
       token.setX(zpStart.x);
       token.setY(zpStart.y);
-      renderer.flush(token);
+      zoneView.flush(token);
     }
   }
 
@@ -283,11 +274,11 @@ public class FogUtil {
    *
    * @author updated Jamz, Merudo
    * @since updated 1.5.8
-   * @param renderer the ZoneRenderer
+   * @param zone the Zone
    */
-  public static void exposePCArea(ZoneRenderer renderer) {
+  public static void exposePCArea(Zone zone, ZoneView zoneView, PlayerView playerView) {
     Set<GUID> tokenSet = new HashSet<GUID>();
-    List<Token> tokList = renderer.getZone().getPlayerTokensWithSight();
+    List<Token> tokList = zone.getPlayerTokensWithSight();
 
     String playerName = MapTool.getPlayer().getName();
     boolean isGM = MapTool.getPlayer().getRole() == Role.GM;
@@ -304,20 +295,9 @@ public class FogUtil {
       tokenSet.add(token.getId());
     }
 
-    clearExposedArea(renderer.getZone(), true);
-    renderer.getZone().clearExposedArea(tokenSet);
-    exposeVisibleArea(renderer, tokenSet, true);
-  }
-
-  /**
-   * Clear the FoW on one map. Updates server and clients.
-   *
-   * @param zone the Zone of the map.
-   * @param globalOnly should only common area be cleared, or all token exposed areas?
-   */
-  private static void clearExposedArea(Zone zone, boolean globalOnly) {
-    zone.clearExposedArea(globalOnly);
-    MapTool.serverCommand().clearExposedArea(zone.getId(), globalOnly);
+    MapTool.serverCommand().clearExposedArea(zone, true);
+    zone.clearExposedArea(tokenSet);
+    exposeVisibleArea(zone, zoneView, playerView, tokenSet, true);
   }
 
   // Jamz: Expose not just PC tokens but also any NPC tokens the player owns
@@ -329,34 +309,28 @@ public class FogUtil {
    *
    * @author Jamz
    * @since 1.4.0.1
-   * @param renderer the ZoneRenderer
+   * @param zone the Zone
    */
-  public static void exposeAllOwnedArea(ZoneRenderer renderer) {
+  public static void exposeAllOwnedArea(Zone zone, ZoneView zoneView, PlayerView playerView) {
     Set<GUID> tokenSet = new HashSet<GUID>();
 
     // Jamz: Possibly pass a variable to override buttons? Also, maybe add a return a list of ID's
-    List<Token> tokList = renderer.getZone().getOwnedTokensWithSight(MapTool.getPlayer());
+    List<Token> tokList = zone.getOwnedTokensWithSight(MapTool.getPlayer());
 
     for (Token token : tokList) tokenSet.add(token.getId());
 
-    renderer.getZone().clearExposedArea(tokenSet);
-    exposeVisibleArea(renderer, tokenSet, true);
+    zone.clearExposedArea(tokenSet);
+    exposeVisibleArea(zone, zoneView, playerView, tokenSet, true);
   }
 
-  /**
-   * Restore the FoW on one map. Updates server and clients.
-   *
-   * @param renderer the ZoneRenderer of the map.
-   */
-  public static void restoreFoW(final ZoneRenderer renderer) {
-    clearExposedArea(renderer.getZone(), false);
-  }
-
-  public static void exposeLastPath(final ZoneRenderer renderer, final Set<GUID> tokenSet) {
+  public static void exposeLastPath(
+      final Zone zone,
+      final ZoneView zoneView,
+      final PlayerView playerView,
+      final Set<GUID> tokenSet) {
     CodeTimer.using(
         "exposeLastPath",
         timer -> {
-          final Zone zone = renderer.getZone();
           final Grid grid = zone.getGrid();
           GridCapabilities caps = grid.getCapabilities();
 
@@ -380,7 +354,6 @@ public class FogUtil {
                 fullMeta.computeIfAbsent(exposedGUID, guid -> new ExposedAreaMetaData());
 
             final Token tokenClone = new Token(token);
-            final ZoneView zoneView = renderer.getZoneView();
             final var visibleAreas = new ArrayList<Area>();
 
             // Lee: get path according to zone's way point exposure toggle...
@@ -398,8 +371,7 @@ public class FogUtil {
                   tokenClone.setX(zp.x);
                   tokenClone.setY(zp.y);
 
-                  Area currVisionArea =
-                      zoneView.getVisibleArea(tokenClone, renderer.getPlayerView());
+                  Area currVisionArea = zoneView.getVisibleArea(tokenClone, playerView);
                   if (currVisionArea != null) {
                     visibleAreas.add(currVisionArea);
                   }
@@ -428,7 +400,7 @@ public class FogUtil {
             meta.addToExposedAreaHistory(visionArea);
             timer.stop("Add to token exposed area");
 
-            renderer.flush(tokenClone);
+            zoneView.flush(tokenClone);
 
             filteredToks.clear();
             filteredToks.add(token.getId());

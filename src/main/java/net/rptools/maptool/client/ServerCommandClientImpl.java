@@ -536,12 +536,16 @@ public class ServerCommandClientImpl implements ServerCommand {
   /**
    * Send the message to server to clear the exposed area of a map
    *
-   * @param zoneGUID the GUID of the zone
+   * @param zone the zone to clear fog from
    * @param globalOnly should all token exposed areas be cleared?
    */
-  public void clearExposedArea(GUID zoneGUID, boolean globalOnly) {
+  public void clearExposedArea(Zone zone, boolean globalOnly) {
+    zone.clearExposedArea(globalOnly);
+
     var msg =
-        ClearExposedAreaMsg.newBuilder().setZoneGuid(zoneGUID.toString()).setGlobalOnly(globalOnly);
+        ClearExposedAreaMsg.newBuilder()
+            .setZoneGuid(zone.getId().toString())
+            .setGlobalOnly(globalOnly);
 
     makeServerCall(Message.newBuilder().setClearExposedAreaMsg(msg).build());
   }
