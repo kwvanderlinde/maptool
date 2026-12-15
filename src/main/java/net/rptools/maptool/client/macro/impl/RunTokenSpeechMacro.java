@@ -40,7 +40,7 @@ public class RunTokenSpeechMacro implements Macro {
       return;
     }
     for (GUID tokenId : selectedTokenSet) {
-      Token token = MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(tokenId);
+      Token token = MapTool.getClient().getCurrentZone().getToken(tokenId);
       if (token == null) {
         continue;
       }

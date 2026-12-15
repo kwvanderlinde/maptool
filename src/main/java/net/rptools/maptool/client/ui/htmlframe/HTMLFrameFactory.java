@@ -235,7 +235,7 @@ public class HTMLFrameFactory {
 
     public Listener() {
       new MapToolEventBus().getMainEventBus().register(this);
-      currentZone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      currentZone = MapTool.getClient().getCurrentZone();
     }
 
     @Subscribe

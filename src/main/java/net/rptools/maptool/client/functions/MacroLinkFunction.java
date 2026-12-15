@@ -35,7 +35,6 @@ import net.rptools.maptool.client.functions.exceptions.AbortFunctionException;
 import net.rptools.maptool.client.functions.exceptions.AssertFunctionException;
 import net.rptools.maptool.client.functions.json.JSONMacroFunctions;
 import net.rptools.maptool.client.macro.MacroLocationFactory;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.GUID;
 import net.rptools.maptool.model.TextMessage;
@@ -359,8 +358,7 @@ public class MacroLinkFunction extends AbstractFunction {
       tip.append("<b>")
           .append(I18N.getText("macro.function.macroLink.executeOn"))
           .append("</b><ul>");
-      ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-      Zone zone = zr != null ? zr.getZone() : null;
+      Zone zone = MapTool.getClient().getCurrentZone();
       for (String t : targets) {
         String name;
         if (t.equalsIgnoreCase("impersonated")) {
@@ -449,8 +447,7 @@ public class MacroLinkFunction extends AbstractFunction {
       }
 
       String[] targets = m.group(4).split(",");
-      ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-      Zone zone = zr != null ? zr.getZone() : null;
+      Zone zone = MapTool.getClient().getCurrentZone();
 
       try {
         for (String t : targets) {
@@ -464,6 +461,7 @@ public class MacroLinkFunction extends AbstractFunction {
 
             doOutput(token, outputTo, macroName, args, outputToPlayers);
           } else if (t.equalsIgnoreCase("selected")) {
+            var zr = MapTool.getFrame().getZoneRenderer(zone.getId());
             for (GUID id : zr.getSelectedTokenSet()) {
               doOutput(zone.getToken(id), outputTo, macroName, args, outputToPlayers);
             }

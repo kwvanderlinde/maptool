@@ -264,7 +264,7 @@ public class ExportDialog extends JDialog {
 
     /** Sets the layer-selection checkboxes to replicate the "current view". */
     public void setToDefault() {
-      final Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      final Zone zone = MapTool.getClient().getCurrentZone();
       if (this == ExportLayers.LAYER_FOG) {
         ExportLayers.LAYER_FOG.setChecked(zone.hasFog());
       } else if (this == ExportLayers.LAYER_VISIBILITY) {
@@ -281,7 +281,7 @@ public class ExportDialog extends JDialog {
         layer.setChecked(true);
       }
       // however, some pseudo-layers do have a state, so set that appropriately
-      final Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      final Zone zone = MapTool.getClient().getCurrentZone();
       ExportLayers.LAYER_VISIBILITY.setChecked(zone.getVisionType() != Zone.VisionType.OFF);
       ExportLayers.LAYER_FOG.setChecked(zone.hasFog());
     }
@@ -318,7 +318,7 @@ public class ExportDialog extends JDialog {
     } else /* if (ExportRadioButtons.LAYERS_AS_SELECTED.isChecked()) */ {
       interactPanel.getLabel("LAYERS_LABEL").setEnabled(true);
       boolean isGM = ExportRadioButtons.VIEW_GM.isChecked();
-      final Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      final Zone zone = MapTool.getClient().getCurrentZone();
 
       for (ExportLayers layer : ExportLayers.values()) {
         boolean enabled = isGM || layer.playerCanModify;
@@ -575,8 +575,6 @@ public class ExportDialog extends JDialog {
    * restoreZone()
    */
   private void setupZoneLayers() {
-    final Zone zone = renderer.getZone();
-
     //
     // set according to dialog options
     //
@@ -635,8 +633,8 @@ public class ExportDialog extends JDialog {
       // Clip to what the players know about (if applicable).
       // This keeps the player from exporting the map to learn which
       // direction has more 'stuff' in it.
-      if (!view.isGMView() && renderer.getZone().hasFog()) {
-        Rectangle fogE = renderer.getZone().getExposedArea(view).getBounds();
+      if (!view.isGMView() && zone.hasFog()) {
+        Rectangle fogE = zone.getExposedArea(view).getBounds();
         if ((fogE.width < 0) || (fogE.height < 0)) {
           // Image is not clipped to show only fog-revealed areas!
           MapTool.showError(I18N.getString("dialog.screenshot.error.negativeFogExtents"));
@@ -657,8 +655,7 @@ public class ExportDialog extends JDialog {
     // aligning on importing.
 
     boolean drawBoard = ExportLayers.LAYER_BOARD.isChecked();
-    if (drawBoard
-        && renderer.getZone().getBackgroundPaint() instanceof DrawableTexturePaint texturePaint) {
+    if (drawBoard && zone.getBackgroundPaint() instanceof DrawableTexturePaint texturePaint) {
       Image bgTexture = ImageManager.getImage(texturePaint.getAsset().getMD5Key());
       int tileX = bgTexture.getWidth(null);
       int tileY = bgTexture.getHeight(null);

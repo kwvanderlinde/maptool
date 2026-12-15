@@ -41,7 +41,6 @@ import net.rptools.maptool.client.ui.macrobuttons.MacroButtonHotKeyManager;
 import net.rptools.maptool.client.ui.macrobuttons.buttongroups.AbstractButtonGroup;
 import net.rptools.maptool.client.ui.macrobuttons.buttongroups.ButtonGroup;
 import net.rptools.maptool.client.ui.macrobuttons.panels.AbstractMacroPanel;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.model.GUID;
 import net.rptools.maptool.model.MacroButtonProperties;
 import net.rptools.maptool.model.Token;
@@ -106,8 +105,7 @@ public class MacroButton extends JButton implements MouseListener {
   }
 
   public Token getToken() {
-    ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-    Zone z = (zr == null ? null : zr.getZone());
+    Zone z = MapTool.getClient().getCurrentZone();
     return z == null ? null : z.getToken(tokenId);
   }
 

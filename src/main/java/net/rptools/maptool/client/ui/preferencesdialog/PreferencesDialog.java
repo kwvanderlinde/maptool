@@ -1291,7 +1291,7 @@ public class PreferencesDialog extends AbeillePanel {
           protected void storeSpinnerValue(int value) {
             AppPreferences.fogOverlayOpacity.set(value);
 
-            Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+            Zone zone = MapTool.getClient().getCurrentZone();
             zone.setHasFog(zone.hasFog());
             MapTool.getFrame().refresh();
           }

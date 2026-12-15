@@ -73,7 +73,7 @@ public class SetTokenStateMacro implements Macro {
       stateName = args[0];
       value = null;
     } else {
-      Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      Zone zone = MapTool.getClient().getCurrentZone();
       Token token = zone.getTokenByName(args[0]);
       // Give the player the benefit of the doubt. If they specified a token that is invisible
       // then try the name as a state. This will also stop players that are trying to "guess" token
@@ -117,7 +117,7 @@ public class SetTokenStateMacro implements Macro {
     // Set the state for all the tokens
     if (MapTool.getCampaign().getTokenStatesMap().containsKey(state)) {
       for (GUID tokenId : selectedTokenSet) {
-        Token tok = MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(tokenId);
+        Token tok = MapTool.getClient().getCurrentZone().getToken(tokenId);
         handleBooleanValue(tok, state, value);
       }
     }

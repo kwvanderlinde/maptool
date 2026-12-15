@@ -185,10 +185,10 @@ public class TokenLocationFunctions extends AbstractFunction {
     Zone fromZone;
 
     if (fromCurrentMap) {
-      fromZone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      fromZone = MapTool.getClient().getCurrentZone();
       toZone = zone;
     } else {
-      toZone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      toZone = MapTool.getClient().getCurrentZone();
       fromZone = zone;
     }
     if (fromZone.equals(toZone)) {
@@ -403,7 +403,7 @@ public class TokenLocationFunctions extends AbstractFunction {
       if (units) {
         return distance;
       } else {
-        return distance / getDistancePerCell();
+        return distance / zone.getUnitsPerCell();
       }
     } else {
       double targetX, targetY;
@@ -538,7 +538,7 @@ public class TokenLocationFunctions extends AbstractFunction {
     if (units) {
       zp = new ZonePoint(x, y);
     } else {
-      Grid grid = MapTool.getFrame().getCurrentZoneRenderer().getZone().getGrid();
+      Grid grid = MapTool.getClient().getCurrentZone().getGrid();
       CellPoint cp = new CellPoint(x, y);
       zp = grid.convert(cp);
     }
@@ -599,15 +599,6 @@ public class TokenLocationFunctions extends AbstractFunction {
                 .centeredOn(point.x, point.y, renderer.getSize()));
 
     return "";
-  }
-
-  /**
-   * Gets the distance for one cell on the current map.
-   *
-   * @return the distance for each cell.
-   */
-  private double getDistancePerCell() {
-    return MapTool.getFrame().getCurrentZoneRenderer().getZone().getUnitsPerCell();
   }
 
   /**

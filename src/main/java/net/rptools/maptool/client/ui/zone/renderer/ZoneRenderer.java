@@ -356,7 +356,7 @@ public class ZoneRenderer extends JComponent implements DropTargetListener {
     // Let the last thread finish rendering the path if A* Pathfinding is on
     set.renderFinalPath();
 
-    MapTool.serverCommand().stopTokenMove(getZone().getId(), keyTokenId);
+    MapTool.serverCommand().stopTokenMove(zone.getId(), keyTokenId);
     Token keyToken = new Token(zone.getToken(keyTokenId), true);
 
     /*
@@ -643,12 +643,7 @@ public class ZoneRenderer extends JComponent implements DropTargetListener {
         new ScreenPoint(getWidth() / 2d, getHeight() / 2d).convertToZone(viewModel.getZoneScale());
     MapTool.serverCommand()
         .enforceZoneView(
-            getZone().getId(),
-            zp.x,
-            zp.y,
-            viewModel.getZoneScale().getScale(),
-            getWidth(),
-            getHeight());
+            zone.getId(), zp.x, zp.y, viewModel.getZoneScale().getScale(), getWidth(), getHeight());
   }
 
   public void maybeForcePlayersView() {
@@ -1205,7 +1200,7 @@ public class ZoneRenderer extends JComponent implements DropTargetListener {
             var blockedMoves = entry.getValue();
 
             for (CellPoint point : blockedMoves) {
-              ZonePoint zp = getZone().getGrid().midZonePoint(point, targetPoint);
+              ZonePoint zp = zone.getGrid().midZonePoint(point, targetPoint);
               showBlockedMoves(
                   g, zp, RessourceManager.getImage(Images.ZONE_RENDERER_BLOCK_MOVE), 1.0f);
             }
@@ -1767,7 +1762,7 @@ public class ZoneRenderer extends JComponent implements DropTargetListener {
       timer.stop("token-list-1b");
 
       timer.start("token-list-5a");
-      if (token.getIsFlippedIso() && getZone().getGrid().getType().isIsometric()) {
+      if (token.getIsFlippedIso() && zone.getGrid().getType().isIsometric()) {
         int newSize = (image.getWidth() + image.getHeight());
         token.setWidth(newSize);
         token.setHeight(newSize / 2);
@@ -2233,7 +2228,7 @@ public class ZoneRenderer extends JComponent implements DropTargetListener {
    * @return ZonePoint with the coordinates of the center of the grid cell.
    */
   public ZonePoint getCellCenterAt(ScreenPoint sp) {
-    Grid grid = getZone().getGrid();
+    Grid grid = zone.getGrid();
     CellPoint cp = getCellAt(sp);
     Point2D.Double p2d = grid.getCellCenter(cp);
     return new ZonePoint((int) p2d.getX(), (int) p2d.getY());

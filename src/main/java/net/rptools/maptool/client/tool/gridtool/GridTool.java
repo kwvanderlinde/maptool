@@ -100,7 +100,7 @@ public class GridTool extends DefaultTool {
         e -> {
           resetTool();
           // Lee: just to make the light sources snap to their owners after the tool is closed
-          Zone z = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+          Zone z = MapTool.getClient().getCurrentZone();
           z.putTokens(z.getAllTokens());
         });
     zoomSlider = (JSlider) controlPanel.getComponent("zoomSlider");

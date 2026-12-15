@@ -63,7 +63,7 @@ public class AddAllToInitiativeFunction extends AbstractFunction {
         throw new ParserException(I18N.getText("macro.function.initiative.mustBeGM", functionName));
     }
     // Check for duplicates flag
-    InitiativeList list = MapTool.getFrame().getCurrentZoneRenderer().getZone().getInitiativeList();
+    InitiativeList list = MapTool.getClient().getCurrentZone().getInitiativeList();
     boolean allowDuplicates = false;
     if (!args.isEmpty()) {
       allowDuplicates = FunctionUtil.getBooleanValue(args.get(0));

@@ -589,7 +589,7 @@ public class Topology_Functions extends AbstractFunction {
       }
     }
 
-    Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+    Zone zone = MapTool.getClient().getCurrentZone();
     if (topologyFromToken) {
       var newMapTopology = token.getTransformedMaskTopology(zone, topologyType);
       if (newMapTopology != null) {

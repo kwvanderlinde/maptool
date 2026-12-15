@@ -96,11 +96,11 @@ public class JSAPITokens implements MapToolJSAPIInterface {
   @HostAccess.Export
   public JSAPIToken getTokenByID(String uuid) {
     JSAPIToken token = null;
-    Token findToken =
-        MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(new GUID(uuid));
+    Zone currentZone = MapTool.getClient().getCurrentZone();
+    Token findToken = currentZone.getToken(new GUID(uuid));
     if (findToken != null) {
       token = new JSAPIToken(findToken);
-      token.setMap(MapTool.getFrame().getCurrentZoneRenderer().getZone());
+      token.setMap(currentZone);
     } else {
       for (Zone zone : MapTool.getClient().getCampaign().getZones()) {
         findToken = zone.resolveToken(uuid);
@@ -122,13 +122,13 @@ public class JSAPITokens implements MapToolJSAPIInterface {
   @HostAccess.Export
   public JSAPIToken getMapTokenByID(String uuid) {
     JSAPIToken token = null;
-    Token findToken =
-        MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(new GUID(uuid));
+    Zone currentZone = MapTool.getClient().getCurrentZone();
+    Token findToken = currentZone.getToken(new GUID(uuid));
     if (findToken != null
         && (JSScriptEngine.getInstance().inTrustedContext()
             || token.isOwner(MapTool.getPlayer().getName()))) {
       token = new JSAPIToken(findToken);
-      token.setMap(MapTool.getFrame().getCurrentZoneRenderer().getZone());
+      token.setMap(currentZone);
     }
     return token;
   }

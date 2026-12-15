@@ -36,8 +36,7 @@ public class JSAPIDrawing implements MapToolJSAPIInterface {
   public JSAPIDrawing(String gid) {
     guid = new GUID(gid);
     AbstractDrawing target = null;
-    for (DrawnElement e :
-        MapTool.getFrame().getCurrentZoneRenderer().getZone().getAllDrawnElements()) {
+    for (DrawnElement e : MapTool.getClient().getCurrentZone().getAllDrawnElements()) {
       if (e.getDrawable().getId().equals(guid)) {
         target = (AbstractDrawing) e.getDrawable();
         break;
@@ -57,7 +56,7 @@ public class JSAPIDrawing implements MapToolJSAPIInterface {
   @HostAccess.Export
   public void removeDrawable() {
     if (!dead) {
-      MapTool.getFrame().getCurrentZoneRenderer().getZone().removeDrawable(guid);
+      MapTool.getClient().getCurrentZone().removeDrawable(guid);
     }
     dead = true;
   }
@@ -65,8 +64,7 @@ public class JSAPIDrawing implements MapToolJSAPIInterface {
   @HostAccess.Export
   public static ArrayList<Object> getAllDrawings() {
     ArrayList<Object> out = new ArrayList<>();
-    for (DrawnElement e :
-        MapTool.getFrame().getCurrentZoneRenderer().getZone().getAllDrawnElements()) {
+    for (DrawnElement e : MapTool.getClient().getCurrentZone().getAllDrawnElements()) {
       out.add(new JSAPIDrawing((AbstractDrawing) e.getDrawable()));
     }
     return out;

@@ -399,7 +399,9 @@ public class ClientMessageHandler implements MessageHandler {
           }
 
           zone.removeDrawable(drawableId);
-          if (MapTool.getFrame().getCurrentZoneRenderer().getZone().getId().equals(zoneGUID)) {
+
+          var currentZone = MapTool.getClient().getCurrentZone();
+          if (currentZone != null && currentZone.getId().equals(zoneGUID)) {
             MapTool.getFrame().refresh();
           }
         });

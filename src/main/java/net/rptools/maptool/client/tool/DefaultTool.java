@@ -291,8 +291,7 @@ public abstract class DefaultTool extends Tool
           facing += e.getWheelRotation() > 0 ? 5 : -5;
         } else {
           facing =
-              renderer
-                  .getZone()
+              getZone()
                   .getGrid()
                   .nextFacing(
                       facing,

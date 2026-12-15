@@ -107,7 +107,7 @@ public class SetTokenPropertyMacro implements Macro {
     Set<Token> selectedTokenSet = new HashSet<Token>();
 
     if (tokenName != null && tokenName.length() > 0) {
-      Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      Zone zone = MapTool.getClient().getCurrentZone();
       Token token = zone.getTokenByName(tokenName);
       /*
        * Give the player the benefit of the doubt. If they specified a token that is invisible then try the name as a property. This will also stop players that are trying to "guess" token names
@@ -129,7 +129,7 @@ public class SetTokenPropertyMacro implements Macro {
     selectedTokenSet = new HashSet<Token>();
     Set<GUID> sTokenSet = MapTool.getFrame().getCurrentZoneRenderer().getSelectedTokenSet();
     for (GUID tokenId : sTokenSet) {
-      Token tok = MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(tokenId);
+      Token tok = MapTool.getClient().getCurrentZone().getToken(tokenId);
       selectedTokenSet.add(tok);
     }
     return selectedTokenSet;

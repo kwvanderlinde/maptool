@@ -974,7 +974,7 @@ public class FindTokenFunctions extends AbstractFunction {
    * @return the token
    */
   public static Token findToken(final GUID identifier) {
-    final Zone currentZone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+    final Zone currentZone = MapTool.getClient().getCurrentZone();
     Token token = currentZone.getToken(identifier);
     if (token == null) {
       for (final Zone zone : MapTool.getClient().getCampaign().getZones()) {

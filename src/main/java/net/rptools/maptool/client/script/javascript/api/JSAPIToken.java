@@ -44,7 +44,7 @@ public class JSAPIToken implements MapToolJSAPIInterface {
   }
 
   public JSAPIToken(String tid) {
-    this(MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(new GUID(tid)));
+    this(MapTool.getClient().getCurrentZone().getToken(new GUID(tid)));
   }
 
   @HostAccess.Export
@@ -262,8 +262,7 @@ public class JSAPIToken implements MapToolJSAPIInterface {
 
   @HostAccess.Export
   public boolean isOnCurrentMap() {
-    Token findToken =
-        MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(new GUID(this.getId()));
+    Token findToken = MapTool.getClient().getCurrentZone().getToken(new GUID(this.getId()));
     return this.token == findToken;
   }
 

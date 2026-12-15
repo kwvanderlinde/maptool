@@ -106,7 +106,7 @@ class TokenLayoutPanelHelper {
       EnumSet.noneOf(ImageSupport.FlipDirection.class);
   private static final UIDefaults UI_DEFAULTS = UIManager.getDefaults();
   private static final double DEFAULT_FONT_SIZE = UI_DEFAULTS.getFont("defaultFont").getSize2D();
-  protected Grid grid = MapTool.getFrame().getCurrentZoneRenderer().getZone().getGrid();
+  protected Grid grid = MapTool.getClient().getCurrentZone().getGrid();
   private boolean noGrid = grid.getType().isNone();
   private int gridSize = grid.getSize();
   private double cellHeight = grid.getCellHeight();
@@ -384,7 +384,7 @@ class TokenLayoutPanelHelper {
   }
 
   protected void setToken(Token token, boolean useDefaults) {
-    grid = MapTool.getFrame().getCurrentZoneRenderer().getZone().getGrid();
+    grid = MapTool.getClient().getCurrentZone().getGrid();
     boolean isoGrid = grid.getType().isIsometric();
     noGrid = grid.getType().isNone();
     renderBits = new RenderBits();

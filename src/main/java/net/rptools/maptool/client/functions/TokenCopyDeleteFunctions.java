@@ -124,7 +124,7 @@ public class TokenCopyDeleteFunctions extends AbstractFunction {
       tokenImage = asset.get().toString();
     }
 
-    Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+    Zone zone = MapTool.getClient().getCurrentZone();
     List<Token> allTokens = zone.getAllTokens();
     Token t = new Token(name, new MD5Key(tokenImage));
 
@@ -170,7 +170,7 @@ public class TokenCopyDeleteFunctions extends AbstractFunction {
       MapToolVariableResolver res, Token token, int nCopies, JsonObject newVals)
       throws ParserException {
 
-    Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+    Zone zone = MapTool.getClient().getCurrentZone();
     List<String> newTokens = new ArrayList<>(nCopies);
     List<Token> allTokens = zone.getAllTokens();
     for (int i = 0; i < nCopies; i++) {

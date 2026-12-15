@@ -56,27 +56,24 @@ public class DrawablesPanel extends JComponent {
   @Override
   protected void paintComponent(Graphics g) {
     if (selectedIDList.size() > 0) {
-      if (MapTool.getFrame().getCurrentZoneRenderer() != null) {
-        Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
-        if (zone != null) {
-          List<DrawnElement> drawableList = new ArrayList<DrawnElement>();
-          boolean onlyCuts = true;
-          for (GUID id : selectedIDList) {
-            DrawnElement de = zone.getDrawnElement(id);
-            if (de != null) {
-              drawableList.add(de);
-              if (!de.getPen().isEraser()) onlyCuts = false;
-            }
+      Zone zone = MapTool.getClient().getCurrentZone();
+      if (zone != null) {
+        List<DrawnElement> drawableList = new ArrayList<DrawnElement>();
+        boolean onlyCuts = true;
+        for (GUID id : selectedIDList) {
+          DrawnElement de = zone.getDrawnElement(id);
+          if (de != null) {
+            drawableList.add(de);
+            if (!de.getPen().isEraser()) onlyCuts = false;
           }
-          if (!drawableList.isEmpty()) {
-            Collections.reverse(drawableList);
-            Rectangle bounds = getBounds(zone, drawableList);
-            double scale =
-                (double) Math.min(MAX_PANEL_SIZE, getSize().width) / (double) bounds.width;
-            if ((bounds.height * scale) > MAX_PANEL_SIZE)
-              scale = (double) Math.min(MAX_PANEL_SIZE, getSize().height) / (double) bounds.height;
-            g.drawImage(drawDrawables(zone, drawableList, bounds, scale, onlyCuts), 0, 0, null);
-          }
+        }
+        if (!drawableList.isEmpty()) {
+          Collections.reverse(drawableList);
+          Rectangle bounds = getBounds(zone, drawableList);
+          double scale = (double) Math.min(MAX_PANEL_SIZE, getSize().width) / (double) bounds.width;
+          if ((bounds.height * scale) > MAX_PANEL_SIZE)
+            scale = (double) Math.min(MAX_PANEL_SIZE, getSize().height) / (double) bounds.height;
+          g.drawImage(drawDrawables(zone, drawableList, bounds, scale, onlyCuts), 0, 0, null);
         }
       }
     }

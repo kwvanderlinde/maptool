@@ -308,7 +308,7 @@ public class ButtonGroup extends AbstractButtonGroup {
     } else if ((data.panelClass.equals("SelectionPanel")
             || data.panelClass.equals("ImpersonatePanel"))
         && (data.tokenID != null)) {
-      Token token = MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(data.tokenID);
+      Token token = MapTool.getClient().getCurrentZone().getToken(data.tokenID);
       int index = properties.getIndex();
 
       if (token != null) {

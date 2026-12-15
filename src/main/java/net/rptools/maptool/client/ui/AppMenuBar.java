@@ -32,7 +32,6 @@ import net.rptools.maptool.client.ui.MapToolFrame.MTFrame;
 import net.rptools.maptool.client.ui.htmlframe.HTMLOverlayManager;
 import net.rptools.maptool.client.ui.theme.Icons;
 import net.rptools.maptool.client.ui.theme.RessourceManager;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.Zone;
 import org.apache.logging.log4j.LogManager;
@@ -143,10 +142,10 @@ public class AppMenuBar extends JMenuBar {
         e -> {
           if (e.getStateChange() == ItemEvent.SELECTED) fowRevealToggleMenuItem.setEnabled(true);
           else {
-            ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
+            Zone zone = MapTool.getClient().getCurrentZone();
             // Check in case no map exists. Fix #1572.
-            if (zr != null) {
-              zr.getZone().setWaypointExposureToggle(false);
+            if (zone != null) {
+              zone.setWaypointExposureToggle(false);
               fowRevealToggleMenuItem.setEnabled(false);
             }
           }

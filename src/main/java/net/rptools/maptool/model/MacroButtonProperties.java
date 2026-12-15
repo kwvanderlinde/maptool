@@ -30,7 +30,6 @@ import net.rptools.maptool.client.macro.MacroLocation;
 import net.rptools.maptool.client.macro.MacroLocationFactory;
 import net.rptools.maptool.client.ui.macrobuttons.MacroButtonHotKeyManager;
 import net.rptools.maptool.client.ui.macrobuttons.buttons.MacroButtonPrefs;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.server.proto.MacroButtonPropertiesDto;
 import net.rptools.parser.ParserException;
@@ -537,8 +536,7 @@ public class MacroButtonProperties implements Comparable<MacroButtonProperties> 
 
     String commandsToExecute[] = parseMultiLineCommand(getCommand());
 
-    ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-    Zone zone = (zr == null ? null : zr.getZone());
+    Zone zone = MapTool.getClient().getCurrentZone();
     Token contextToken = (zone == null ? null : zone.getToken(tokenId));
     MacroLocation loc;
     for (String command : commandsToExecute) {
@@ -585,7 +583,7 @@ public class MacroButtonProperties implements Comparable<MacroButtonProperties> 
   }
 
   public Token getToken() {
-    Token token = MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(this.tokenId);
+    Token token = MapTool.getClient().getCurrentZone().getToken(this.tokenId);
 
     // If token not in current map, look for token in other maps.
     if (token == null) {
@@ -806,7 +804,7 @@ public class MacroButtonProperties implements Comparable<MacroButtonProperties> 
 
     Token token = null;
     if (tokenId != null) {
-      token = MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(tokenId);
+      token = MapTool.getClient().getCurrentZone().getToken(tokenId);
     }
     try {
       var loc = macroLocationFactory.createToolTipLocation(token);

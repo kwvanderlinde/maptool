@@ -23,7 +23,6 @@ import java.util.function.Consumer;
 import net.rptools.maptool.client.AppPreferences;
 import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.MapToolUtil;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.AssetManager;
 import net.rptools.maptool.model.GUID;
@@ -82,11 +81,11 @@ public class MapFunctions extends AbstractFunction {
       throws ParserException {
     if (functionName.equalsIgnoreCase("getCurrentMapID")) {
       FunctionUtil.checkNumberParam(functionName, parameters, 0, 0);
-      ZoneRenderer currentZR = MapTool.getFrame().getCurrentZoneRenderer();
-      if (currentZR == null) {
+      Zone zone = MapTool.getClient().getCurrentZone();
+      if (zone == null) {
         throw new ParserException(I18N.getText("macro.function.map.none", functionName));
       }
-      return currentZR.getZone().getId().toString();
+      return zone.getId().toString();
     } else if (functionName.equalsIgnoreCase("getStatusBarMapCoordinates")) {
       FunctionUtil.checkNumberParam(functionName, parameters, 0, 0);
       var statusBar = MapTool.getFrame().getCoordinateStatusBar();
@@ -111,11 +110,11 @@ public class MapFunctions extends AbstractFunction {
       return FunctionUtil.delimitedResult(delim, zoneIds);
     } else if (functionName.equalsIgnoreCase("getCurrentMapName")) {
       FunctionUtil.checkNumberParam(functionName, parameters, 0, 0);
-      ZoneRenderer currentZR = MapTool.getFrame().getCurrentZoneRenderer();
-      if (currentZR == null) {
+      Zone zone = MapTool.getClient().getCurrentZone();
+      if (zone == null) {
         throw new ParserException(I18N.getText("macro.function.map.none", functionName));
       }
-      return currentZR.getZone().getName();
+      return zone.getName();
 
     } else if (functionName.equalsIgnoreCase("getMapDisplayName")) {
       FunctionUtil.blockUntrustedMacro(functionName);
@@ -156,7 +155,7 @@ public class MapFunctions extends AbstractFunction {
       Zone zone = FunctionUtil.getZone(functionName, mapNameOrId);
       zone.setName(newMapName);
       MapTool.serverCommand().renameZone(zone.getId(), newMapName);
-      if (zone == MapTool.getFrame().getCurrentZoneRenderer().getZone()) {
+      if (zone == MapTool.getClient().getCurrentZone()) {
         MapTool.getFrame().setCurrentZoneRenderer(MapTool.getFrame().getCurrentZoneRenderer());
       }
       return zone.getName();
@@ -175,7 +174,7 @@ public class MapFunctions extends AbstractFunction {
       zone.setPlayerAlias(newMapDisplayName);
 
       MapTool.serverCommand().changeZoneDispName(zone.getId(), newMapDisplayName);
-      if (zone == MapTool.getFrame().getCurrentZoneRenderer().getZone()) {
+      if (zone == MapTool.getClient().getCurrentZone()) {
         MapTool.getFrame().setCurrentZoneRenderer(MapTool.getFrame().getCurrentZoneRenderer());
       }
 
@@ -426,15 +425,17 @@ public class MapFunctions extends AbstractFunction {
     } else if ("setMapVision".equalsIgnoreCase(functionName)) {
       FunctionUtil.blockUntrustedMacro(functionName);
       FunctionUtil.checkNumberParam(functionName, parameters, 1, 1);
-      Zone currentZR = MapTool.getFrame().getCurrentZoneRenderer().getZone();
-      if (currentZR == null) {
+      Zone currentZone = MapTool.getClient().getCurrentZone();
+      if (currentZone == null) {
         throw new ParserException(I18N.getText("macro.function.map.none", functionName));
       }
       switch (parameters.get(0).toString().toLowerCase()) {
-        case "off" -> MapTool.serverCommand().setVisionType(currentZR.getId(), Zone.VisionType.OFF);
-        case "day" -> MapTool.serverCommand().setVisionType(currentZR.getId(), Zone.VisionType.DAY);
+        case "off" ->
+            MapTool.serverCommand().setVisionType(currentZone.getId(), Zone.VisionType.OFF);
+        case "day" ->
+            MapTool.serverCommand().setVisionType(currentZone.getId(), Zone.VisionType.DAY);
         case "night" ->
-            MapTool.serverCommand().setVisionType(currentZR.getId(), Zone.VisionType.NIGHT);
+            MapTool.serverCommand().setVisionType(currentZone.getId(), Zone.VisionType.NIGHT);
         default ->
             throw new ParserException(
                 I18N.getText("macro.function.general.argumentTypeInvalid", functionName));
@@ -442,8 +443,7 @@ public class MapFunctions extends AbstractFunction {
       return "";
     } else if ("getMapVision".equalsIgnoreCase(functionName)) {
       FunctionUtil.checkNumberParam(functionName, parameters, 0, 0);
-      ZoneRenderer currentZR = MapTool.getFrame().getCurrentZoneRenderer();
-      return currentZR.getZone().getVisionType().toString();
+      return MapTool.getClient().getCurrentZone().getVisionType().toString();
     } else if ("setMapShowCoordinates".equalsIgnoreCase(functionName)) {
       FunctionUtil.blockUntrustedMacro(functionName);
       FunctionUtil.checkNumberParam(functionName, parameters, 1, 2);

@@ -34,7 +34,6 @@ import net.rptools.maptool.client.AppPreferences;
 import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.MapToolVariableResolver;
 import net.rptools.maptool.client.functions.json.JSONMacroFunctions;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.client.walker.WalkerMetric;
 import net.rptools.maptool.client.walker.ZoneWalker;
 import net.rptools.maptool.language.I18N;
@@ -96,7 +95,7 @@ public class TokenMoveFunctions extends AbstractFunction {
           I18N.getText("macro.function.general.noImpersonated", functionName));
     }
     boolean useDistancePerCell = true;
-    Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+    Zone zone = MapTool.getClient().getCurrentZone();
 
     if (functionName.equalsIgnoreCase("getLastPath")) {
       BigDecimal val = null;
@@ -382,7 +381,7 @@ public class TokenMoveFunctions extends AbstractFunction {
       final Path<? extends AbstractPoint> path, final boolean useDistancePerCell) {
     List<Map<String, Integer>> points = new ArrayList<Map<String, Integer>>();
     if (path != null) {
-      Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+      Zone zone = MapTool.getClient().getCurrentZone();
       AbstractPoint zp = null;
 
       log.debug("...in getLastPathList.  Loop over each path elements");
@@ -473,8 +472,7 @@ public class TokenMoveFunctions extends AbstractFunction {
             ? AppPreferences.movementMetric.get()
             : MapTool.getServerPolicy().getMovementMetric();
 
-    ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-    Zone zone = zr.getZone();
+    Zone zone = MapTool.getClient().getCurrentZone();
     Grid grid = zone.getGrid();
 
     List<? extends AbstractPoint> cellPath =

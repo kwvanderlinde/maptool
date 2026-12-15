@@ -77,7 +77,7 @@ public class CurrentInitiativeFunction extends AbstractFunction {
    * @return The current initiative
    */
   public static Object getInitiativeToken() {
-    InitiativeList list = MapTool.getFrame().getCurrentZoneRenderer().getZone().getInitiativeList();
+    InitiativeList list = MapTool.getClient().getCurrentZone().getInitiativeList();
     int index = list.getCurrent();
     return index != -1 ? list.getToken(index).getId().toString() : "";
   }
@@ -88,7 +88,7 @@ public class CurrentInitiativeFunction extends AbstractFunction {
    * @return The current initiative
    */
   public static Object getCurrentInitiative() {
-    InitiativeList list = MapTool.getFrame().getCurrentZoneRenderer().getZone().getInitiativeList();
+    InitiativeList list = MapTool.getClient().getCurrentZone().getInitiativeList();
     return new BigDecimal(list.getCurrent());
   }
 
@@ -98,7 +98,7 @@ public class CurrentInitiativeFunction extends AbstractFunction {
    * @param value New value for the round.
    */
   public static void setCurrentInitiative(Object value) {
-    InitiativeList list = MapTool.getFrame().getCurrentZoneRenderer().getZone().getInitiativeList();
+    InitiativeList list = MapTool.getClient().getCurrentZone().getInitiativeList();
     list.setCurrent(InitiativeRoundFunction.getInt(value));
   }
 }

@@ -72,7 +72,7 @@ public class InitiativeRoundFunction extends AbstractFunction {
    * @return The initiative round
    */
   public static Object getInitiativeRound() {
-    InitiativeList list = MapTool.getFrame().getCurrentZoneRenderer().getZone().getInitiativeList();
+    InitiativeList list = MapTool.getClient().getCurrentZone().getInitiativeList();
     return new BigDecimal(list.getRound());
   }
 
@@ -82,7 +82,7 @@ public class InitiativeRoundFunction extends AbstractFunction {
    * @param value New value for the round.
    */
   public static void setInitiativeRound(Object value) {
-    InitiativeList list = MapTool.getFrame().getCurrentZoneRenderer().getZone().getInitiativeList();
+    InitiativeList list = MapTool.getClient().getCurrentZone().getInitiativeList();
     list.setRound(getInt(value));
   }
 

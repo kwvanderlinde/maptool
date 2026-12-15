@@ -556,9 +556,8 @@ public class MapToolLineParser {
                     throw new ParserException(I18N.getText("macro.function.roll.noPerm"));
                   }
                   Token newToken =
-                      MapTool.getFrame()
-                          .getCurrentZoneRenderer()
-                          .getZone()
+                      MapTool.getClient()
+                          .getCurrentZone()
                           .resolveToken(option.getParsedParam(0, resolver, this).toString());
                   if (newToken != null) {
                     contextTokenStack.push(resolver.getTokenInContext());

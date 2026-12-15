@@ -19,7 +19,6 @@ import javax.swing.*;
 import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.ui.theme.Icons;
 import net.rptools.maptool.client.ui.theme.RessourceManager;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.AbstractPoint;
 import net.rptools.maptool.model.Zone;
@@ -125,10 +124,9 @@ public class CoordinateStatusBar extends JLabel {
    */
   public void update(AbstractPoint abstractPoint) {
 
-    ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-    if (zr != null) {
-      boolean showCoordinates =
-          zr.getZone().getShowCoordinates().shouldShow(MapTool.getPlayer().getRole());
+    Zone zone = MapTool.getClient().getCurrentZone();
+    if (zone != null) {
+      boolean showCoordinates = zone.getShowCoordinates().shouldShow(MapTool.getPlayer().getRole());
 
       String coordinatesText;
       if (abstractPoint != null && showCoordinates) {

@@ -100,11 +100,11 @@ public class TestFunctions extends AbstractFunction {
     Set<GUID> tokenIds = MapTool.getFrame().getCurrentZoneRenderer().getSelectedTokenSet();
     if (!tokenIds.isEmpty()) {
       for (GUID tokenId : tokenIds) {
-        Token token = MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(tokenId);
+        Token token = MapTool.getClient().getCurrentZone().getToken(tokenId);
         tokens.add(token);
       }
     } else {
-      tokens.addAll(MapTool.getFrame().getCurrentZoneRenderer().getZone().getAllTokens());
+      tokens.addAll(MapTool.getClient().getCurrentZone().getAllTokens());
     }
 
     tokens =

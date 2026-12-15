@@ -669,7 +669,7 @@ public class EditTokenDialog extends AbeillePanel<Token> {
   }
 
   private void fillSizeCombo(Token token) {
-    GridType gridType = MapTool.getFrame().getCurrentZoneRenderer().getZone().getGrid().getType();
+    GridType gridType = MapTool.getClient().getCurrentZone().getGrid().getType();
     GUID footprintId = token.getFootprintId(gridType);
 
     int selectedIndex = 0;
@@ -800,8 +800,7 @@ public class EditTokenDialog extends AbeillePanel<Token> {
       token.setSnapToScale(false);
     } else {
       token.setSnapToScale(true);
-      token.setFootprintId(
-          MapTool.getFrame().getCurrentZoneRenderer().getZone().getGrid().getType(), selected.id());
+      token.setFootprintId(MapTool.getClient().getCurrentZone().getGrid().getType(), selected.id());
     }
 
     /* Other */
@@ -959,10 +958,7 @@ public class EditTokenDialog extends AbeillePanel<Token> {
     MapTool.getFrame().updateTokenTree();
     MapTool.getFrame().resetTokenPanels();
 
-    MapTool.getFrame()
-        .getCurrentZoneRenderer()
-        .getZone()
-        .tokenMaskTopologyChanged(token.getMaskTopologyTypes());
+    MapTool.getClient().getCurrentZone().tokenMaskTopologyChanged(token.getMaskTopologyTypes());
     return true;
   }
 
@@ -1373,17 +1369,16 @@ public class EditTokenDialog extends AbeillePanel<Token> {
                   }
                 }
 
+                var zone = MapTool.getClient().getCurrentZone();
                 for (final var type : Zone.TopologyType.values()) {
                   final var topology = getTokenTopologyPanel().getTopology(type);
                   if (topology != null) {
                     MapTool.serverCommand()
                         .updateMaskTopology(
-                            MapTool.getFrame().getCurrentZoneRenderer().getZone(),
+                            zone,
                             getTokenTopologyPanel()
                                 .getToken()
-                                .getTransformedMaskTopology(
-                                    MapTool.getFrame().getCurrentZoneRenderer().getZone(),
-                                    topology),
+                                .getTransformedMaskTopology(zone, topology),
                             false,
                             type);
                   }
@@ -1399,7 +1394,7 @@ public class EditTokenDialog extends AbeillePanel<Token> {
     getTransferTopologyFromMap()
         .addActionListener(
             e -> {
-              var zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+              var zone = MapTool.getClient().getCurrentZone();
               var token = getTokenTopologyPanel().getToken();
               final boolean removeFromMap = getCopyOrMoveCheckbox().isSelected();
               for (final var type : getTokenTopologyPanel().getSelectedTopologyTypes()) {

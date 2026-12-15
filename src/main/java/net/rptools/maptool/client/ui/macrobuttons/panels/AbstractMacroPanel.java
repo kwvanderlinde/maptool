@@ -34,10 +34,10 @@ import net.rptools.maptool.client.ui.macrobuttons.buttongroups.AreaGroup;
 import net.rptools.maptool.client.ui.macrobuttons.buttongroups.ButtonGroup;
 import net.rptools.maptool.client.ui.macrobuttons.buttongroups.ButtonGroupPopupMenu;
 import net.rptools.maptool.client.ui.macrobuttons.buttons.MacroButton;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.model.GUID;
 import net.rptools.maptool.model.MacroButtonProperties;
 import net.rptools.maptool.model.Token;
+import net.rptools.maptool.model.Zone;
 
 @SuppressWarnings("serial")
 public abstract class AbstractMacroPanel extends JPanel implements Scrollable, MouseListener {
@@ -102,8 +102,8 @@ public abstract class AbstractMacroPanel extends JPanel implements Scrollable, M
     if (this.tokenId == null) {
       return null;
     } else {
-      ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-      return zr == null ? null : zr.getZone().getToken(this.tokenId);
+      Zone zone = MapTool.getClient().getCurrentZone();
+      return zone == null ? null : zone.getToken(this.tokenId);
     }
   }
 

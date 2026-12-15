@@ -129,7 +129,7 @@ public class getInfoFunction extends AbstractFunction {
    */
   private JsonObject getMapInfo() throws ParserException {
     JsonObject minfo = new JsonObject();
-    Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+    Zone zone = MapTool.getClient().getCurrentZone();
 
     if (!MapTool.getParser().isMacroTrusted() && !zone.isVisible()) {
       throw new ParserException(I18N.getText("macro.function.general.noPerm", "getInfo('map')"));

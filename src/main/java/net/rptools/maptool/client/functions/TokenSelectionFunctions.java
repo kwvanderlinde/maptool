@@ -51,13 +51,17 @@ public class TokenSelectionFunctions extends AbstractFunction {
       Parser parser, VariableResolver resolver, String functionName, List<Object> parameters)
       throws ParserException {
 
-    if (!MapTool.getParser().isMacroTrusted()) {
-      throw new ParserException(I18N.getText("macro.function.general.noPerm", functionName));
+    FunctionUtil.blockUntrustedMacro(functionName);
+
+    var zone = MapTool.getClient().getCurrentZone();
+    if (zone == null) {
+      throw new ParserException(I18N.getText("macro.function.map.none", functionName));
     }
+
     if (functionName.equalsIgnoreCase("selectTokens")) {
-      selectTokens(parameters);
+      selectTokens(zone, parameters);
     } else if (functionName.equalsIgnoreCase("deselectTokens")) {
-      deselectTokens(parameters);
+      deselectTokens(zone, parameters);
     } else {
       throw new ParserException(
           I18N.getText("macro.function.general.unknownFunction", functionName));
@@ -65,9 +69,8 @@ public class TokenSelectionFunctions extends AbstractFunction {
     return BigDecimal.ONE;
   }
 
-  private void deselectTokens(List<Object> parameters) throws ParserException {
-    ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-    Zone zone = zr.getZone();
+  private void deselectTokens(Zone zone, List<Object> parameters) throws ParserException {
+    ZoneRenderer zr = MapTool.getFrame().getZoneRenderer(zone.getId());
     SelectionModel selectionModel = zr.getSelectionModel();
 
     if (parameters == null || parameters.isEmpty()) {
@@ -127,9 +130,8 @@ public class TokenSelectionFunctions extends AbstractFunction {
     }
   }
 
-  private void selectTokens(List<Object> parameters) throws ParserException {
-    ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
-    Zone zone = zr.getZone();
+  private void selectTokens(Zone zone, List<Object> parameters) throws ParserException {
+    ZoneRenderer zr = MapTool.getFrame().getZoneRenderer(zone.getId());
     SelectionModel selectionModel = zr.getSelectionModel();
 
     final var newSelection = new ArrayList<GUID>();

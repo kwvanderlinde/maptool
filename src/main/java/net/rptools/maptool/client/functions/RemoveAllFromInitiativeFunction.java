@@ -61,7 +61,7 @@ public class RemoveAllFromInitiativeFunction extends AbstractFunction {
   public Object childEvaluate(
       Parser parser, VariableResolver resolver, String functionName, List<Object> args)
       throws ParserException {
-    InitiativeList list = MapTool.getFrame().getCurrentZoneRenderer().getZone().getInitiativeList();
+    InitiativeList list = MapTool.getClient().getCurrentZone().getInitiativeList();
     int count = 0;
 
     if (!MapTool.getParser().isMacroTrusted()) {

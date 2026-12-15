@@ -80,7 +80,7 @@ public class ButtonGroupPopupMenu extends JPopupMenu {
   }
 
   private Token getToken() {
-    return MapTool.getFrame().getCurrentZoneRenderer().getZone().getToken(tokenId);
+    return MapTool.getClient().getCurrentZone().getToken(tokenId);
   }
 
   private void addActions() {
