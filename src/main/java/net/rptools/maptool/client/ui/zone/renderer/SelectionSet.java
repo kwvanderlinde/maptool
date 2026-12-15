@@ -31,7 +31,7 @@ import org.apache.logging.log4j.Logger;
 /** Represents a movement set */
 public class SelectionSet {
 
-  private final ZoneRenderer renderer;
+  private final Zone zone;
   private final Grid grid;
   private final Logger log = LogManager.getLogger(SelectionSet.class);
 
@@ -57,21 +57,20 @@ public class SelectionSet {
    * @param tokenGUID The ID of the leader token, i.e., the token that will pathfind.
    * @param selectionList The IDs of all tokens being moved.
    */
-  public SelectionSet(
-      ZoneRenderer renderer, String playerId, GUID tokenGUID, Set<GUID> selectionList) {
-    this.renderer = renderer;
+  public SelectionSet(Zone zone, String playerId, GUID tokenGUID, Set<GUID> selectionList) {
+    this.zone = zone;
     selectionSet.addAll(selectionList);
     keyToken = tokenGUID;
     this.playerId = playerId;
 
-    token = renderer.zone.getToken(tokenGUID);
+    token = zone.getToken(tokenGUID);
 
-    var anchorPoint = token.getDragAnchor(renderer.zone);
+    var anchorPoint = token.getDragAnchor(zone);
 
     startPoint = new ZonePoint(anchorPoint);
     currentPoint = new ZonePoint(anchorPoint);
 
-    grid = renderer.getZone().getGrid();
+    grid = zone.getGrid();
     if (token.isSnapToGrid() && grid.getCapabilities().isSnapToGridSupported()) {
       if (grid.getCapabilities().isPathingSupported()) {
         CellPoint tokenPoint = grid.convert(currentPoint);
@@ -169,7 +168,7 @@ public class SelectionSet {
 
       renderPathTask =
           new RenderPathWorker(
-              walker, point, restrictMovement, terrainModifiersIgnored, token, renderer);
+              walker, point, restrictMovement, terrainModifiersIgnored, token, zone);
       renderPathThreadPool.execute(renderPathTask);
     }
   }
@@ -199,7 +198,7 @@ public class SelectionSet {
       CellPoint cp = walker.getLastPoint();
 
       if (cp == null) {
-        cp = grid.convert(token.getDragAnchor(renderer.zone));
+        cp = grid.convert(token.getDragAnchor(zone));
       }
 
       zp = grid.convert(cp);

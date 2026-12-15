@@ -291,7 +291,7 @@ public class ZoneRenderer extends JComponent implements DropTargetListener {
 
   public void addMoveSelectionSet(String playerId, GUID keyToken, Set<GUID> tokenList) {
     // I'm not supposed to be moving a token when someone else is already moving it
-    selectionSetMap.put(keyToken, new SelectionSet(this, playerId, keyToken, tokenList));
+    selectionSetMap.put(keyToken, new SelectionSet(zone, playerId, keyToken, tokenList));
     repaintDebouncer.dispatch(); // Jamz: Seems to have no affect?
   }
 

@@ -17,17 +17,19 @@ package net.rptools.maptool.client.ui.zone;
 import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.swing.SwingWorker;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
+import net.rptools.maptool.client.events.RepaintZoneRequested;
 import net.rptools.maptool.client.walker.ZoneWalker;
+import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.model.CellPoint;
 import net.rptools.maptool.model.Token;
 import net.rptools.maptool.model.Token.TerrainModifierOperation;
+import net.rptools.maptool.model.Zone;
 
 public class RenderPathWorker extends SwingWorker<Void, Void> {
 
-  ZoneRenderer zoneRenderer;
-  @Nonnull ZoneWalker walker;
-  CellPoint startPoint, endPoint;
+  private final Zone zone;
+  private final @Nonnull ZoneWalker walker;
+  private final CellPoint endPoint;
   private final boolean restrictMovement;
   private final Set<TerrainModifierOperation> terrainModifiersIgnored;
   private final @Nonnull Token keyToken;
@@ -38,11 +40,11 @@ public class RenderPathWorker extends SwingWorker<Void, Void> {
       boolean restrictMovement,
       Set<TerrainModifierOperation> terrainModifiersIgnored,
       @Nonnull Token keyToken,
-      ZoneRenderer zoneRenderer) {
+      Zone zone) {
     this.walker = walker;
     this.endPoint = endPoint;
     this.restrictMovement = restrictMovement;
-    this.zoneRenderer = zoneRenderer;
+    this.zone = zone;
     this.terrainModifiersIgnored = terrainModifiersIgnored;
     this.keyToken = keyToken;
   }
@@ -55,6 +57,6 @@ public class RenderPathWorker extends SwingWorker<Void, Void> {
 
   @Override
   protected void done() {
-    zoneRenderer.repaint();
+    new MapToolEventBus().getMainEventBus().post(new RepaintZoneRequested(zone));
   }
 }
