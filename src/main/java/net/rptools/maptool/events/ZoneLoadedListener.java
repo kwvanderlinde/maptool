@@ -19,7 +19,6 @@ import java.util.Collections;
 import java.util.concurrent.ExecutionException;
 import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.events.ZoneLoaded;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.library.Library;
 import net.rptools.maptool.model.library.LibraryManager;
@@ -37,7 +36,6 @@ public class ZoneLoadedListener {
 
   @Subscribe
   public void OnChangedMap(ZoneLoaded event) {
-    ZoneRenderer currentZR = MapTool.getFrame().getCurrentZoneRenderer();
     MapTool.getFrame().getCoordinateStatusBar().reset();
     try {
       var libs = new LibraryManager().getLegacyEventTargets(ON_CHANGE_MAP_CALLBACK).get();
@@ -50,7 +48,7 @@ public class ZoneLoadedListener {
           EventMacroUtil.callEventHandler(
               ON_CHANGE_MAP_CALLBACK,
               libraryNamespace,
-              currentZR.getZone().getId().toString(),
+              event.zone().getId().toString(),
               null,
               Collections.emptyMap(),
               false);
