@@ -31,7 +31,6 @@ import java.util.function.BiConsumer;
 import net.rptools.maptool.client.MapTool;
 import net.rptools.maptool.client.MapToolVariableResolver;
 import net.rptools.maptool.client.functions.json.JSONMacroFunctions;
-import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.client.ui.zone.vbl.TokenVBL;
 import net.rptools.maptool.client.ui.zone.vbl.TokenVBL.JTS_SimplifyMethodType;
 import net.rptools.maptool.language.I18N;
@@ -178,8 +177,6 @@ public class Topology_Functions extends AbstractFunction {
   public Object childEvaluate(
       Parser parser, VariableResolver resolver, String functionName, List<Object> parameters)
       throws ParserException {
-    ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-
     if (functionName.equalsIgnoreCase("drawVBL")
         || functionName.equalsIgnoreCase("eraseVBL")
         || functionName.equalsIgnoreCase("drawHillVBL")
@@ -228,7 +225,7 @@ public class Topology_Functions extends AbstractFunction {
 
   private void childEvaluateDrawEraseTopology(String functionName, List<Object> parameters)
       throws ParserException {
-    ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
+    Zone zone = MapTool.getClient().getCurrentZone();
     boolean erase = false;
     if (parameters.size() != 1) {
       throw new ParserException(
@@ -294,15 +291,14 @@ public class Topology_Functions extends AbstractFunction {
             default -> null;
           };
       if (newArea != null) {
-        MapTool.serverCommand()
-            .updateMaskTopology(renderer.getZone(), newArea, erase, topologyType);
+        MapTool.serverCommand().updateMaskTopology(zone, newArea, erase, topologyType);
       }
     }
   }
 
   private Object childEvaluateGetTopology(String functionName, List<Object> parameters)
       throws ParserException {
-    ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
+    Zone zone = MapTool.getClient().getCurrentZone();
     Zone.TopologyType topologyType;
     if (functionName.equalsIgnoreCase("getVBL")) {
       topologyType = Zone.TopologyType.WALL_VBL;
@@ -354,7 +350,7 @@ public class Topology_Functions extends AbstractFunction {
     Area topologyArea = new Area();
     for (int i = 0; i < topologyArray.size(); i++) {
       JsonObject topologyObject = topologyArray.get(i).getAsJsonObject();
-      Area tempTopologyArea = getMaskTopology(renderer, topologyObject, topologyType, functionName);
+      Area tempTopologyArea = getMaskTopology(zone, topologyObject, topologyType, functionName);
       topologyArea.add(tempTopologyArea);
     }
 
@@ -1059,7 +1055,7 @@ public class Topology_Functions extends AbstractFunction {
    * Get the required parameters needed from the JSON to get/set topology within a defined
    * rectangle.
    *
-   * @param renderer Reference to the ZoneRenderer
+   * @param zone Reference to the Zone
    * @param topologyObject JsonObject containing all the coordinates and values needed to draw a
    *     rectangle.
    * @param topologyType The topology type to operate on.
@@ -1067,10 +1063,7 @@ public class Topology_Functions extends AbstractFunction {
    * @throws ParserException If the minimum required parameters are not present in the JSON.
    */
   private Area getMaskTopology(
-      ZoneRenderer renderer,
-      JsonObject topologyObject,
-      Zone.TopologyType topologyType,
-      String funcname)
+      Zone zone, JsonObject topologyObject, Zone.TopologyType topologyType, String funcname)
       throws ParserException {
     // Required Parameters
     String requiredParms[] = {"x", "y", "w", "h"};
@@ -1154,7 +1147,6 @@ public class Topology_Functions extends AbstractFunction {
     }
 
     // Note: when multiple modes are requested, the overlap between each topology is returned.
-    var zone = renderer.getZone();
     var topology = zone.getMaskTopology(topologyType);
     area.intersect(topology);
 
