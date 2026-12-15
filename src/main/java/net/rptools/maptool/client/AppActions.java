@@ -46,6 +46,7 @@ import net.rptools.lib.MD5Key;
 import net.rptools.lib.ModelVersionManager;
 import net.rptools.lib.OsDetection;
 import net.rptools.maptool.client.AppUpdate.ReleaseInfo;
+import net.rptools.maptool.client.events.RepaintZoneRequested;
 import net.rptools.maptool.client.swing.GenericDialog;
 import net.rptools.maptool.client.swing.SwingUtil;
 import net.rptools.maptool.client.tool.FacingTool;
@@ -76,6 +77,7 @@ import net.rptools.maptool.client.ui.transferprogressdialog.TransferProgressDial
 import net.rptools.maptool.client.ui.zone.FogUtil;
 import net.rptools.maptool.client.ui.zone.renderer.ZoneRenderer;
 import net.rptools.maptool.client.utilities.DungeonDraftImporter;
+import net.rptools.maptool.events.MapToolEventBus;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.*;
 import net.rptools.maptool.model.Zone.Layer;
@@ -132,15 +134,19 @@ public class AppActions {
   public static final Action NEXT_TOKEN =
       new ZoneClientAction("action.nextToken") {
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
           Token chosenOne = null;
           List<Token> myPlayers = new ArrayList<Token>();
-          for (Token t : renderer.getZone().getPlayerTokens()) {
-            if (AppUtil.playerOwns(t) && t.isVisible() && renderer.getZone().isTokenVisible(t)) {
+          for (Token t : zone.getPlayerTokens()) {
+            if (AppUtil.playerOwns(t) && t.isVisible() && zone.isTokenVisible(t)) {
               myPlayers.add(t);
             }
           }
           if (myPlayers.size() > 0) {
+            var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
+            // TODO Don't assume the renderer is non-null.
+            // TODO The selection model should really be in the Zone anyways.
+
             // We want to wrap round the list of player tokens.
             // But this process only selects 1 player token.
             if (renderer.getSelectedTokensList().size() > 0) {
@@ -193,13 +199,14 @@ public class AppActions {
     }
 
     @Override
-    protected void executeAction(@Nonnull ZoneRenderer renderer) {
+    protected void executeAction(@Nonnull Zone zone) {
       var campaign = MapTool.getCampaign();
       var exportLocation = campaign.getExportLocation();
       var exportSettings = campaign.getExportSettings();
 
       var doSaveAs = forceSaveAs || exportLocation == null || exportSettings == null;
 
+      var renderer = MapTool.getFrame().getZoneRenderer(zone);
       var dialog = new ExportDialog(renderer);
       dialog.setExportSettings(exportSettings);
       dialog.setExportLocation(exportLocation);
@@ -354,8 +361,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          MapTool.serverCommand().enforceZone(renderer.getZone().getId());
+        protected void executeAction(@Nonnull Zone zone) {
+          MapTool.serverCommand().enforceZone(zone.getId());
         }
       };
 
@@ -427,8 +434,7 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          Zone zone = renderer.getZone();
+        protected void executeAction(@Nonnull Zone zone) {
           String oldName = zone.getName();
           if (oldName == null) {
             oldName = "";
@@ -438,7 +444,9 @@ public class AppActions {
           if (name != null) {
             zone.setName(name);
             MapTool.serverCommand().renameZone(zone.getId(), name);
-            MapTool.getFrame().setCurrentZoneRenderer(renderer);
+            // TODO What is this call actually trying to do? What update is it communicating?
+            //  And why isn't Zone pushing the necessary events?
+            MapTool.getClient().setCurrentZone(zone);
           }
         }
       };
@@ -549,9 +557,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          Zone z = renderer.getZone();
-          z.undoDrawable();
+        protected void executeAction(@Nonnull Zone zone) {
+          zone.undoDrawable();
           isAvailable();
           REDO_PER_MAP.isAvailable();
         }
@@ -559,13 +566,9 @@ public class AppActions {
         @Override
         public boolean isAvailable() {
           boolean result = false;
-          MapToolFrame mtf = MapTool.getFrame();
-          if (mtf != null) {
-            ZoneRenderer zr = mtf.getCurrentZoneRenderer();
-            if (zr != null) {
-              Zone z = zr.getZone();
-              result = z.canUndo();
-            }
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            result = zone.canUndo();
           }
           setEnabled(result);
           return isEnabled();
@@ -579,9 +582,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          Zone z = renderer.getZone();
-          z.redoDrawable();
+        protected void executeAction(@Nonnull Zone zone) {
+          zone.redoDrawable();
           isAvailable();
           UNDO_PER_MAP.isAvailable();
         }
@@ -589,15 +591,12 @@ public class AppActions {
         @Override
         public boolean isAvailable() {
           boolean result = false;
-          MapToolFrame mtf = MapTool.getFrame();
-          if (mtf != null) {
-            ZoneRenderer zr = mtf.getCurrentZoneRenderer();
-            if (zr != null) {
-              Zone z = zr.getZone();
-              result = z.canRedo();
-            }
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            result = zone.canRedo();
           }
           setEnabled(result);
+          // TODO Shouldn't this be super.isAvailable()?
           return isEnabled();
         }
       };
@@ -607,12 +606,13 @@ public class AppActions {
           "action.clearDrawing", withMenuShortcut(KeyStroke.getKeyStroke("shift D"))) {
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           Zone.Layer layer = renderer.getActiveLayer();
           if (!MapTool.confirm("msg.confirm.clearAllDrawings", layer)) {
             return;
           }
-          MapTool.serverCommand().clearAllDrawings(renderer.getZone().getId(), layer);
+          MapTool.serverCommand().clearAllDrawings(zone.getId(), layer);
         }
       };
 
@@ -620,9 +620,10 @@ public class AppActions {
       new ZoneClientAction("action.cutTokens", withMenuShortcut(KeyStroke.getKeyStroke("X"))) {
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           Set<GUID> selectedSet = renderer.getSelectedTokenSet();
-          cutTokens(renderer.getZone(), selectedSet);
+          cutTokens(zone, selectedSet);
         }
       };
 
@@ -677,7 +678,7 @@ public class AppActions {
     List<GUID> tokensToRemove = new ArrayList<>();
     if (!tokenSet.isEmpty()) {
       if (copy) {
-        copyTokens(tokenSet);
+        copyTokens(zone, tokenSet);
       }
       // add tokens to delete to the list
       for (GUID tokenGUID : tokenSet) {
@@ -689,10 +690,11 @@ public class AppActions {
     }
     if (!tokensToRemove.isEmpty()) {
       MapTool.serverCommand().removeTokens(zone.getId(), tokensToRemove);
-      MapTool.getFrame()
-          .getCurrentZoneRenderer()
-          .getSelectionModel()
-          .replaceSelection(Collections.emptyList());
+
+      var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
+      if (renderer != null) {
+        renderer.getSelectionModel().replaceSelection(Collections.emptyList());
+      }
       if (copy) {
         keepIdsOnPaste = true; // pasted tokens should have same ids as cut ones
       }
@@ -705,8 +707,9 @@ public class AppActions {
       new ZoneClientAction("action.copyTokens", withMenuShortcut(KeyStroke.getKeyStroke("C"))) {
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          copyTokens(renderer.getSelectedTokenSet());
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
+          copyTokens(zone, renderer.getSelectedTokenSet());
         }
       };
 
@@ -715,15 +718,14 @@ public class AppActions {
    * be pasted back in again later. This is the highest level function in that it determines token
    * ownership (only owners can copy/cut tokens).
    *
+   * @param zone the zone containing the tokens.
    * @param tokenSet the set of tokens to copy; if empty, plays the {@link
    *     MapTool#SND_INVALID_OPERATION} sound.
    */
-  public static void copyTokens(Set<GUID> tokenSet) {
+  public static void copyTokens(Zone zone, Set<GUID> tokenSet) {
     List<Token> tokenList = null;
     boolean anythingCopied = false;
     if (!tokenSet.isEmpty()) {
-      ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-      Zone zone = renderer.getZone();
       tokenCopySet = new HashSet<Token>();
       tokenList = new ArrayList<Token>();
 
@@ -738,7 +740,7 @@ public class AppActions {
     // Only cut if some tokens are selected. Don't want to accidentally
     // lose what might already be in the clipboard.
     if (anythingCopied) {
-      copyTokens(tokenList);
+      copyTokens(zone, tokenList);
     } else {
       MapTool.playSound(MapTool.SND_INVALID_OPERATION);
     }
@@ -792,10 +794,11 @@ public class AppActions {
    *       </ul>
    * </ol>
    *
+   * @param zone the zone containing the tokens.
    * @param tokenList the list of tokens to copy; if empty, plays the {@link
    *     MapTool#SND_INVALID_OPERATION} sound.
    */
-  public static void copyTokens(List<Token> tokenList) {
+  public static void copyTokens(Zone zone, List<Token> tokenList) {
     // Only cut if some tokens are selected. Don't want to accidentally
     // lose what might already be in the clipboard.
     if (!tokenList.isEmpty()) {
@@ -822,7 +825,6 @@ public class AppActions {
        * whether to use pixel distances or convert to
        * cell distances.
        */
-      Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
       try {
         gridCopiedFrom = (Grid) zone.getGrid().clone();
       } catch (CloneNotSupportedException e) {
@@ -852,7 +854,9 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
+
           ScreenPoint screenPoint = renderer.getPointUnderMouse();
           if (screenPoint == null) {
             // Pick the middle of the map
@@ -861,7 +865,7 @@ public class AppActions {
                 renderer.getViewModel().getZoneScale().toScreenSpace(centerPoint.x, centerPoint.y);
           }
           ZonePoint zonePoint = screenPoint.convertToZone(renderer.getViewModel().getZoneScale());
-          pasteTokens(zonePoint, renderer.getActiveLayer());
+          pasteTokens(zone, zonePoint, renderer.getActiveLayer());
           keepIdsOnPaste = false; // once pasted, subsequent paste should have new ids
           renderer.repaint();
         }
@@ -869,15 +873,15 @@ public class AppActions {
 
   /**
    * Pastes tokens from {@link #tokenCopySet} into the current zone at the specified location on the
-   * given layer. See {@link #copyTokens(List)} for details of how the copy/paste operations work
-   * with respect to grid type on the source and destination zones.
+   * given layer. See {@link #copyTokens(Zone, List)} for details of how the copy/paste operations
+   * work with respect to grid type on the source and destination zones.
    *
+   * @param zone the zone into which the tokens are to be pasted.
    * @param destination ZonePoint specifying where to paste; normally this is unchanged from the
    *     MouseEvent
    * @param layer the Zone.Layer that specifies which layer to paste onto
    */
-  private static void pasteTokens(ZonePoint destination, Layer layer) {
-    Zone zone = MapTool.getFrame().getCurrentZoneRenderer().getZone();
+  private static void pasteTokens(Zone zone, ZonePoint destination, Layer layer) {
     Grid grid = zone.getGrid();
     double sizeRatio = 1;
     if (gridCopiedFrom.getSize() != 0 && grid.getSize() != 0) {
@@ -1133,7 +1137,7 @@ public class AppActions {
 
   /** This is the menu option that forces the player view to continuously track the GM view. */
   public static final Action TOGGLE_LINK_PLAYER_VIEW =
-      new TranslatedClientAction(
+      new ZoneClientAction(
           "action.linkPlayerView", withMenuShortcut(KeyStroke.getKeyStroke("shift F"))) {
 
         @Override
@@ -1147,10 +1151,11 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction() {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone);
 
           AppState.setPlayerViewLinked(!AppState.isPlayerViewLinked());
-          MapTool.getFrame().getCurrentZoneRenderer().maybeForcePlayersView();
+          renderer.maybeForcePlayersView();
         }
       };
 
@@ -1237,10 +1242,10 @@ public class AppActions {
 
         @Override
         protected void executeAction() {
-
           AppState.setShowTextLabels(!AppState.getShowTextLabels());
-          if (MapTool.getFrame().getCurrentZoneRenderer() != null) {
-            MapTool.getFrame().getCurrentZoneRenderer().repaint();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            MapToolEventBus.get().post(new RepaintZoneRequested(zone));
           }
         }
       };
@@ -1256,10 +1261,10 @@ public class AppActions {
 
         @Override
         protected void executeAction() {
-
           AppState.setShowMovementMeasurements(!AppState.getShowMovementMeasurements());
-          if (MapTool.getFrame().getCurrentZoneRenderer() != null) {
-            MapTool.getFrame().getCurrentZoneRenderer().repaint();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            MapToolEventBus.get().post(new RepaintZoneRequested(zone));
           }
         }
       };
@@ -1273,8 +1278,7 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          Zone zone = renderer.getZone();
+        protected void executeAction(@Nonnull Zone zone) {
           // XXX Perhaps ask the user if the copied map should have its GEA and/or TEA
           // cleared? An
           // imported map would ask...
@@ -1299,11 +1303,11 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
           if (!MapTool.confirm("msg.confirm.removeZone")) {
             return;
           }
-          MapTool.removeZone(renderer.getZone());
+          MapTool.removeZone(zone);
         }
       };
 
@@ -1326,7 +1330,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           renderer.forcePlayersView();
         }
       };
@@ -1425,7 +1430,7 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
           MapTool.getFrame().getToolbox().setSelectedTool(GridTool.class);
         }
       };
@@ -1439,8 +1444,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          if (renderer.getZone().getMapAssetId() != null) {
+        protected void executeAction(@Nonnull Zone zone) {
+          if (zone.getMapAssetId() != null) {
             MapTool.getFrame().getToolbox().setSelectedTool(BoardTool.class);
           } else {
             MapTool.showInformation(
@@ -1482,8 +1487,9 @@ public class AppActions {
         @Override
         protected void executeAction() {
           AppState.setShowGrid(!AppState.isShowGrid());
-          if (MapTool.getFrame().getCurrentZoneRenderer() != null) {
-            MapTool.getFrame().getCurrentZoneRenderer().repaint();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            MapToolEventBus.get().post(new RepaintZoneRequested(zone));
           }
         }
       };
@@ -1493,9 +1499,8 @@ public class AppActions {
 
         @Override
         public boolean isAvailable() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          return renderer != null
-              && renderer.getZone().getGrid().getCapabilities().isCoordinatesSupported();
+          var zone = MapTool.getClient().getCurrentZone();
+          return zone != null && zone.getGrid().getCapabilities().isCoordinatesSupported();
         }
 
         @Override
@@ -1505,23 +1510,19 @@ public class AppActions {
 
         @Override
         protected void executeAction() {
-
           AppState.setShowCoordinates(!AppState.isShowCoordinates());
 
-          MapTool.getFrame().getCurrentZoneRenderer().repaint();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            MapToolEventBus.get().post(new RepaintZoneRequested(zone));
+          }
         }
       };
 
   public static final Action TOGGLE_ZOOM_LOCK =
-      new TranslatedClientAction("action.zoomLock") {
+      new ZoneClientAction("action.zoomLock") {
         {
           putValue(Action.SHORT_DESCRIPTION, getValue(Action.NAME));
-        }
-
-        @Override
-        public boolean isAvailable() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          return renderer != null;
         }
 
         @Override
@@ -1530,7 +1531,7 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction() {
+        protected void executeAction(@Nonnull Zone zone) {
           AppState.setZoomLocked(!AppState.isZoomLocked());
           MapTool.getFrame().getZoomStatusBar().update(); // So the textfield becomes grayed out
         }
@@ -1546,22 +1547,21 @@ public class AppActions {
 
         @Override
         public boolean isSelected() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          if (renderer == null) {
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone == null) {
             return false;
           }
 
-          return renderer.getZone().hasFog();
+          return zone.hasFog();
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          Zone zone = renderer.getZone();
+        protected void executeAction(@Nonnull Zone zone) {
           zone.setHasFog(!zone.hasFog());
 
           MapTool.serverCommand().setZoneHasFoW(zone.getId(), zone.hasFog());
 
-          renderer.repaint();
+          new MapToolEventBus().getMainEventBus().post(new RepaintZoneRequested(zone));
         }
       };
 
@@ -1577,18 +1577,16 @@ public class AppActions {
 
         @Override
         public boolean isSelected() {
-          if (isAvailable()) {
-            return MapTool.getFrame()
-                .getCurrentZoneRenderer()
-                .getZone()
-                .getWaypointExposureToggle();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (isAvailable() && zone != null) {
+            return zone.getWaypointExposureToggle();
           }
           return false;
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          renderer.getZone().setWaypointExposureToggle(!this.isSelected());
+        protected void executeAction(@Nonnull Zone zone) {
+          zone.setWaypointExposureToggle(!this.isSelected());
         }
       };
 
@@ -1602,11 +1600,12 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
           if (!MapTool.confirm("msg.confirm.restoreFoW")) {
             return;
           }
 
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           FogUtil.restoreFoW(renderer);
         }
       };
@@ -1627,17 +1626,16 @@ public class AppActions {
 
     @Override
     public boolean isSelected() {
-      ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-      if (renderer == null) {
+      var zone = MapTool.getClient().getCurrentZone();
+      if (zone == null) {
         return false;
       }
 
-      return renderer.getZone().getVisionType() == visionType;
+      return zone.getVisionType() == visionType;
     }
 
     @Override
-    protected void executeAction(@Nonnull ZoneRenderer renderer) {
-      Zone zone = renderer.getZone();
+    protected void executeAction(@Nonnull Zone zone) {
       if (zone.getVisionType() != visionType) {
         zone.setVisionType(visionType);
 
@@ -1661,8 +1659,9 @@ public class AppActions {
         @Override
         protected void executeAction() {
           AppState.setShowTokenHalos(!AppState.isShowTokenHalos());
-          if (MapTool.getFrame().getCurrentZoneRenderer() != null) {
-            MapTool.getFrame().getCurrentZoneRenderer().repaint();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            MapToolEventBus.get().post(new RepaintZoneRequested(zone));
           }
         }
       };
@@ -1683,8 +1682,9 @@ public class AppActions {
         protected void executeAction() {
 
           AppState.setShowTokenNames(!AppState.isShowTokenNames());
-          if (MapTool.getFrame().getCurrentZoneRenderer() != null) {
-            MapTool.getFrame().getCurrentZoneRenderer().repaint();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            MapToolEventBus.get().post(new RepaintZoneRequested(zone));
           }
         }
       };
@@ -1699,8 +1699,8 @@ public class AppActions {
 
         @Override
         public boolean isSelected() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          if (renderer == null) {
+          Zone zone = MapTool.getClient().getCurrentZone();
+          if (zone == null) {
             return false;
           }
 
@@ -1709,14 +1709,14 @@ public class AppActions {
             return false;
           }
 
-          return landingMapId.equals(renderer.getZone().getId());
+          return landingMapId.equals(zone.getId());
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
           var landingMapId = MapTool.getCampaign().getLandingMapId();
 
-          var newLandingMapId = renderer.getZone().getId();
+          var newLandingMapId = zone.getId();
           if (newLandingMapId.equals(landingMapId)) {
             // Already set. Unset it instead.
             newLandingMapId = null;
@@ -1735,16 +1735,15 @@ public class AppActions {
 
         @Override
         public boolean isSelected() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          if (renderer == null) {
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone == null) {
             return false;
           }
-          return renderer.getZone().isVisible();
+          return zone.isVisible();
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          Zone zone = renderer.getZone();
+        protected void executeAction(@Nonnull Zone zone) {
           zone.setVisible(!zone.isVisible());
 
           MapTool.serverCommand().setZoneVisibility(zone.getId(), zone.isVisible());
@@ -1818,64 +1817,57 @@ public class AppActions {
    * that's just tedious. And what is tedious is error-prone. :))
    */
   public static final ClientAction ZOOM_IN =
-      new TranslatedClientAction("action.zoomIn", KeyStroke.getKeyStroke("typed =")) {
+      new ZoneClientAction("action.zoomIn", KeyStroke.getKeyStroke("typed =")) {
 
         @Override
         public boolean isAvailable() {
-          return !AppState.isZoomLocked();
+          return super.isAvailable() && !AppState.isZoomLocked();
         }
 
         @Override
-        protected void executeAction() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          if (renderer != null) {
-            Dimension size = renderer.getSize();
+        protected void executeAction(@Nonnull Zone zone) {
+          ZoneRenderer renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
+          Dimension size = renderer.getSize();
 
-            var viewModel = renderer.getViewModel();
-            viewModel.setZoneScale(
-                viewModel.getZoneScale().zoomedIn(size.width / 2, size.height / 2));
-            renderer.maybeForcePlayersView();
-          }
+          var viewModel = renderer.getViewModel();
+          viewModel.setZoneScale(
+              viewModel.getZoneScale().zoomedIn(size.width / 2, size.height / 2));
+          renderer.maybeForcePlayersView();
         }
       };
 
   public static final ClientAction ZOOM_OUT =
-      new TranslatedClientAction("action.zoomOut", KeyStroke.getKeyStroke("typed -")) {
+      new ZoneClientAction("action.zoomOut", KeyStroke.getKeyStroke("typed -")) {
 
         @Override
         public boolean isAvailable() {
-          return !AppState.isZoomLocked();
+          return super.isAvailable() && !AppState.isZoomLocked();
         }
 
         @Override
-        protected void executeAction() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          if (renderer != null) {
-            Dimension size = renderer.getSize();
+        protected void executeAction(@Nonnull Zone zone) {
+          ZoneRenderer renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
+          Dimension size = renderer.getSize();
 
-            var viewModel = renderer.getViewModel();
-            viewModel.setZoneScale(
-                viewModel.getZoneScale().zoomedOut(size.width / 2, size.height / 2));
-            renderer.maybeForcePlayersView();
-          }
+          var viewModel = renderer.getViewModel();
+          viewModel.setZoneScale(
+              viewModel.getZoneScale().zoomedOut(size.width / 2, size.height / 2));
+          renderer.maybeForcePlayersView();
         }
       };
 
   public static final ClientAction ZOOM_RESET =
-      new TranslatedClientAction("action.zoom100", KeyStroke.getKeyStroke("typed +")) {
+      new ZoneClientAction("action.zoom100", KeyStroke.getKeyStroke("typed +")) {
         private Double lastZoom;
 
         @Override
         public boolean isAvailable() {
-          return !AppState.isZoomLocked();
+          return super.isAvailable() && !AppState.isZoomLocked();
         }
 
         @Override
-        protected void executeAction() {
-          ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          if (renderer == null) {
-            return;
-          }
+        protected void executeAction(@Nonnull Zone zone) {
+          ZoneRenderer renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
 
           var viewModel = renderer.getViewModel();
           var zoneScale = viewModel.getZoneScale();
@@ -2593,22 +2585,21 @@ public class AppActions {
   }
 
   public static final Action SAVE_MAP_AS =
-      new TranslatedClientAction("action.saveMapAs") {
+      new ZoneClientAction("action.saveMapAs") {
 
         @Override
         public boolean isAvailable() {
-          return MapTool.getFrame().getCurrentZoneRenderer() != null
+          return super.isAvailable()
               && (MapTool.isHostingServer()
                   || (MapTool.getPlayer() != null && MapTool.getPlayer().isGM()));
         }
 
         @Override
-        protected void executeAction() {
-          ZoneRenderer zr = MapTool.getFrame().getCurrentZoneRenderer();
+        protected void executeAction(@Nonnull Zone zone) {
           JFileChooser chooser = MapTool.getFrame().getSaveMapFileChooser();
           chooser.setFileFilter(MapTool.getFrame().getMapFileFilter());
           chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-          chooser.setSelectedFile(new File(zr.getZone().getName()));
+          chooser.setSelectedFile(new File(zone.getName()));
           boolean tryAgain = true;
           while (tryAgain) {
             if (chooser.showSaveDialog(MapTool.getFrame()) != JFileChooser.APPROVE_OPTION) {
@@ -2628,7 +2619,7 @@ public class AppActions {
                     return;
                   }
                 }
-                PersistenceUtil.saveMap(zr.getZone(), mapFile);
+                PersistenceUtil.saveMap(zone, mapFile);
                 AppPreferences.mapSaveDirectory.set(mapFile.getParentFile());
                 MapTool.showInformation("msg.info.mapSaved");
               } catch (IOException ioe) {
@@ -2894,16 +2885,16 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
-          Zone zone = renderer.getZone();
+        protected void executeAction(@Nonnull Zone zone) {
           MapPropertiesDialog newMapDialog =
               MapPropertiesDialog.createMapPropertiesDialog(MapTool.getFrame());
           newMapDialog.setZone(zone);
           newMapDialog.setVisible(true);
 
+          // TODO Why removeZone()/putZone()? Just send the new information to modify the zone.
           MapTool.serverCommand().removeZone(zone.getId());
           MapTool.serverCommand().putZone(zone);
-          MapTool.getFrame().setCurrentZoneRenderer(renderer);
+          MapTool.getClient().setCurrentZone(zone);
         }
       };
 
@@ -2985,8 +2976,9 @@ public class AppActions {
         @Override
         protected void executeAction() {
           AppState.setUseDoubleWideLine(!AppState.useDoubleWideLine());
-          if (MapTool.getFrame() != null && MapTool.getFrame().getCurrentZoneRenderer() != null) {
-            MapTool.getFrame().getCurrentZoneRenderer().repaint();
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone != null) {
+            MapToolEventBus.get().post(new RepaintZoneRequested(zone));
           }
         }
       };
@@ -2996,15 +2988,20 @@ public class AppActions {
 
         @Override
         protected void executeAction() {
-          final var renderer = MapTool.getFrame().getCurrentZoneRenderer();
-          if (renderer == null || renderer.getSelectedTokenSet().isEmpty()) {
+          var zone = MapTool.getClient().getCurrentZone();
+          if (zone == null) {
             return;
           }
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
+          if (renderer.getSelectedTokenSet().isEmpty()) {
+            return;
+          }
+
           Toolbox toolbox = MapTool.getFrame().getToolbox();
 
           FacingTool tool = toolbox.getTool(FacingTool.class);
           tool.init(
-              renderer.getZone().getToken(renderer.getSelectedTokenSet().iterator().next()),
+              zone.getToken(renderer.getSelectedTokenSet().iterator().next()),
               renderer.getSelectedTokenSet());
 
           toolbox.setSelectedTool(FacingTool.class);
@@ -3022,7 +3019,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone);
           FogUtil.exposeVisibleArea(
               renderer, renderer.getOwnedTokens(renderer.getSelectedTokenSet()), true);
         }
@@ -3038,7 +3036,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           FogUtil.exposePCArea(renderer);
         }
       };
@@ -3057,15 +3056,17 @@ public class AppActions {
           }
 
           // Only available if one of the tokens has a last path.
-          var renderer = MapTool.getFrame().getCurrentZoneRenderer();
+          var zone = MapTool.getClient().getCurrentZone();
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           return renderer.getOwnedTokens(renderer.getSelectedTokenSet()).stream()
-              .map(id -> renderer.getZone().getToken(id))
+              .map(id -> zone.getToken(id))
               .filter(Objects::nonNull)
               .anyMatch(t -> t.getLastPath() != null);
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           FogUtil.exposeLastPath(renderer, renderer.getOwnedTokens(renderer.getSelectedTokenSet()));
         }
       };
@@ -3081,7 +3082,8 @@ public class AppActions {
         }
 
         @Override
-        protected void executeAction(@Nonnull ZoneRenderer renderer) {
+        protected void executeAction(@Nonnull Zone zone) {
+          var renderer = MapTool.getFrame().getZoneRenderer(zone.getId());
           FogUtil.exposeLastPath(renderer, renderer.getOwnedTokens(renderer.getSelectedTokenSet()));
         }
       };
@@ -3258,18 +3260,18 @@ public class AppActions {
 
     @Override
     public boolean isAvailable() {
-      return MapTool.getFrame().getCurrentZoneRenderer() != null;
+      return MapTool.getClient().getCurrentZone() != null;
     }
 
     @Override
     protected final void executeAction() {
-      ZoneRenderer renderer = MapTool.getFrame().getCurrentZoneRenderer();
-      if (renderer != null) {
-        executeAction(renderer);
+      Zone zone = MapTool.getClient().getCurrentZone();
+      if (zone != null) {
+        executeAction(zone);
       }
     }
 
-    protected abstract void executeAction(@Nonnull ZoneRenderer renderer);
+    protected abstract void executeAction(@Nonnull Zone zone);
   }
 
   /** This class provides an action that displays a url from I18N */
