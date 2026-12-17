@@ -618,23 +618,20 @@ public class MapToolServer {
         // Try to grab an asset transfer chunk from each producer.
         boolean lookForMore = false;
         for (var manager : assetManagers) {
-          AssetChunkDto chunk;
-          try {
-            chunk = manager.nextChunk();
-          } catch (IOException e) {
-            log.warn("Couldn't retrieve asset chunk for " + manager.getConnectionId(), e);
+          AssetChunkDto chunk = manager.nextChunk();
+          if (chunk == null) {
             // Skip this one for now.
             continue;
           }
 
-          if (chunk != null) {
-            lookForMore = true;
-            var msg = UpdateAssetTransferMsg.newBuilder().setChunk(chunk);
-            sendMessage(
-                manager.getConnectionId(),
-                MapToolConstants.Channel.IMAGE,
-                Message.newBuilder().setUpdateAssetTransferMsg(msg).build());
-          }
+          lookForMore = true;
+
+          // Whether a regular chunk, and error, or a completion, they all get sent the same way.
+          var msg = UpdateAssetTransferMsg.newBuilder().setChunk(chunk);
+          sendMessage(
+              manager.getConnectionId(),
+              MapToolConstants.Channel.IMAGE,
+              Message.newBuilder().setUpdateAssetTransferMsg(msg).build());
         }
 
         if (!lookForMore) {

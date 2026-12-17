@@ -46,7 +46,6 @@ class AssetTransferTest {
 
     assertNotNull(header);
     assertEquals(data.length, header.size());
-    assertFalse(producer.isComplete());
 
     // CONSUMER
     AssetConsumer consumer = new AssetConsumer(new File("."), header);
@@ -54,10 +53,14 @@ class AssetTransferTest {
     assertFalse(consumer.isComplete());
 
     // TEST
-    while (!producer.isComplete()) {
+    while (true) {
       AssetChunkDto chunk = producer.nextChunk();
+      consumer.update(chunk.getData().toByteArray());
 
-      consumer.update(chunk);
+      if (!chunk.hasData() || chunk.getData().isEmpty()) {
+        // Completed;
+        break;
+      }
     }
 
     // CHECK

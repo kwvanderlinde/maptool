@@ -14,13 +14,13 @@
  */
 package net.rptools.maptool.server;
 
-import java.io.IOException;
 import java.util.LinkedList;
 import java.util.List;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 import net.rptools.maptool.transfer.AssetProducer;
 
 public class AssetProducerManager {
+
   private final String connectionId;
   private final List<AssetProducer> producerList = new LinkedList<>();
 
@@ -45,18 +45,21 @@ public class AssetProducerManager {
   /**
    * Get the next chunk from the available producers
    *
-   * @throws IOException if an I/O error occurs or current position in the file is wrong
    * @return an {@link AssetChunkDto} with the next size bytes of data
    */
-  public synchronized AssetChunkDto nextChunk() throws IOException {
-    if (producerList.size() == 0) {
-      return null;
+  public synchronized AssetChunkDto nextChunk() {
+    if (!producerList.isEmpty()) {
+      AssetProducer producer = producerList.removeFirst();
+      AssetChunkDto chunk = producer.nextChunk();
+      if (!chunk.hasData() || chunk.getData().isEmpty()) {
+        // Producer errored out or completed. Don't return it to the round-robin queue.
+      } else {
+        // More chunks may remain, so queue it up again.
+        producerList.addLast(producer);
+      }
+      return chunk;
     }
-    AssetProducer producer = producerList.remove(0);
-    AssetChunkDto chunk = producer.nextChunk();
-    if (!producer.isComplete()) {
-      producerList.add(producer);
-    }
-    return chunk;
+
+    return null;
   }
 }

@@ -24,8 +24,11 @@ import net.rptools.lib.MD5Key;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 import net.rptools.maptool.transfer.AssetConsumer;
 import net.rptools.maptool.transfer.ConsumerListener;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class AssetConsumerManager {
+  private static final Logger log = LogManager.getLogger(AssetConsumerManager.class);
   private final Map<MD5Key, AssetConsumer> consumerMap = new HashMap<>();
   private final List<ConsumerListener> consumerListenerList = new CopyOnWriteArrayList<>();
 
@@ -57,16 +60,31 @@ public class AssetConsumerManager {
    * When the asset is complete it will be removed from the internal map automatically
    *
    * @param chunk the chunk to with the data of the update
-   * @throws IOException if the file exists but is a directory rather than a regular file, does not
-   *     exist but cannot be created, or cannot be opened for any other reason
    */
-  public synchronized void update(AssetChunkDto chunk) throws IOException {
+  public synchronized void update(AssetChunkDto chunk) {
     AssetConsumer consumer = consumerMap.get(new MD5Key(chunk.getId()));
     if (consumer == null) {
-      throw new IllegalArgumentException("Not expecting chunk: " + chunk.getId());
+      // No harm, no foul.
+      return;
     }
-    consumer.update(chunk);
-    if (consumer.isComplete()) {
+
+    /*
+     * Three possibilities:
+     * 1. A regular chunk that is just providing more data.
+     * 2. A completion chunk that indicates no more data is expected.
+     * 3. A failure chunk that indicates the server cannot provide necessary data.
+     */
+
+    if (!chunk.hasData()) {
+      // Failure.
+      consumerMap.remove(consumer.getId());
+      for (ConsumerListener listener : consumerListenerList) {
+        listener.assetFailed(consumer.getId());
+      }
+      // Now that everyone has been notified, remove the temp file
+      consumer.getFilename().delete();
+    } else if (chunk.getData().isEmpty()) {
+      // Completion.
       consumerMap.remove(consumer.getId());
       for (ConsumerListener listener : consumerListenerList) {
         listener.assetComplete(consumer.getId(), consumer.getHeader(), consumer.getFilename());
@@ -74,8 +92,20 @@ public class AssetConsumerManager {
       // Now that everyone has been notified, remove the temp file
       consumer.getFilename().delete();
     } else {
-      for (ConsumerListener listener : consumerListenerList) {
-        listener.assetUpdated(consumer.getId());
+      // Regular chunk.
+      try {
+        consumer.update(chunk.getData().toByteArray());
+        for (ConsumerListener listener : consumerListenerList) {
+          listener.assetUpdated(consumer.getId());
+        }
+      } catch (IOException e) {
+        log.error("Failed to incorporate chunk for asset {}", consumer.getHeader().id(), e);
+        // The consumer will be missing data, or the provide data doesn't make sense. So this asset
+        // cannot be rescued.
+        consumerMap.remove(consumer.getId());
+        for (ConsumerListener listener : consumerListenerList) {
+          listener.assetFailed(consumer.getId());
+        }
       }
     }
   }
