@@ -14,77 +14,38 @@
  */
 package net.rptools.maptool.transfer;
 
-import com.google.protobuf.ByteString;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import javax.annotation.Nullable;
-import net.rptools.lib.MD5Key;
-import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 /**
- * Creates data chunks for transferring binary data. Assumes large datasets (otherwise it would be a
- * direct transfer) so expects the data to be streamed from a file
+ * Creates data chunks from binary data to transfer to clients.
  *
- * @author trevor
+ * <p>The size of the chunk is determined by the implementation. If the data is small enough, it
+ * might be represented as a single chunk, but will otherwise be represented as a sequence of
+ * chunks.
  */
-public class AssetProducer {
-  private static final Logger log = LogManager.getLogger(AssetProducer.class);
-  private final AssetHeader header;
-  private final File assetFile;
-  private final byte[] buffer;
-  private long currentPosition = 0;
-
-  public AssetProducer(
-      MD5Key id, String name, @Nullable Asset.Type type, File assetFile, int chunkSize) {
-    if (assetFile == null || !assetFile.exists() || assetFile.isDirectory()) {
-      throw new IllegalArgumentException(assetFile + " is an invalid asset path");
-    }
-
-    this.header = new AssetHeader(id, name, type, assetFile.length());
-    this.assetFile = assetFile;
-    this.buffer = new byte[chunkSize];
-  }
+public interface AssetProducer extends AutoCloseable {
+  void close();
 
   /**
    * @return the header needed to create the corresponding AssetConsumer
    */
-  public AssetHeader getHeader() {
-    return header;
-  }
+  AssetHeader getHeader();
 
   /**
-   * Get the next chunk of data
+   * Get the next chunk of data.
    *
-   * @return an {@link AssetChunkDto} with the next chunk of data
+   * <p>There are three kinds of chunks:
+   *
+   * <ol>
+   *   <li>Regular chunks, with their data set to a non-empty byte string.
+   *   <li>Completion chunks, with their data set to an empty byte string.
+   *   <li>Error chunks, with their data field not set.
+   * </ol>
+   *
+   * <p>Completion chunks and error chunks indicate to clients that the server will stop
+   * transferring data.
+   *
+   * @return an {@link AssetChunkDto} with the next chunk of data.
    */
-  public AssetChunkDto nextChunk() {
-    var builder = AssetChunkDto.newBuilder().setId(header.id().toString());
-
-    int bytesRead;
-    try (FileInputStream in = new FileInputStream(assetFile)) {
-      var bytesSkipped = in.skip(currentPosition);
-      if (bytesSkipped < currentPosition) {
-        throw new IOException(
-            String.format(
-                "Could not skip to the current position. Expected %d but only skipped %d",
-                currentPosition, bytesSkipped));
-      }
-      bytesRead = in.read(buffer);
-    } catch (IOException e) {
-      log.error("Unexpected error while reading data for asset {}", header.id(), e);
-      // Indicate the error by not setting any data.
-      return builder.build();
-    }
-    if (bytesRead < 0) {
-      // Indicate completion with zero size data.
-      return builder.setData(ByteString.EMPTY).build();
-    }
-    currentPosition += bytesRead;
-
-    return builder.setData(ByteString.copyFrom(buffer, 0, bytesRead)).build();
-  }
+  AssetChunkDto nextChunk();
 }

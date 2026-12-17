@@ -17,6 +17,7 @@ package net.rptools.maptool.server;
 import static net.rptools.maptool.server.proto.Message.MessageTypeCase.HEARTBEAT_MSG;
 
 import java.awt.geom.Area;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -42,6 +43,7 @@ import net.rptools.maptool.model.zones.ZoneAdded;
 import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.proto.*;
 import net.rptools.maptool.transfer.AssetProducer;
+import net.rptools.maptool.transfer.FileAssetProducer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -1025,16 +1027,18 @@ public class ServerMessageHandler implements MessageHandler {
   private @Nullable AssetProducer createAssetProducer(MD5Key assetID) {
     AssetInfo assetInfo = AssetManager.getAssetInfo(assetID);
 
+    var file = AssetManager.getAssetCacheFile(assetID);
+    if (file == null) {
+      // Should only happen for invalid keys.
+      log.warn("Could not find asset cache file for asset {}", assetID);
+      return null;
+    }
+
+    var chunkSize = 5 * 1024; /* 5 KiB chunks */
     try {
-      var chunkSize = 5 * 1024; /* 5 KiB chunks */
-      return new AssetProducer(
-          assetID,
-          assetInfo.name(),
-          assetInfo.type(),
-          AssetManager.getAssetCacheFile(assetID),
-          chunkSize);
-    } catch (IllegalArgumentException iae) {
-      log.warn("Unable to create AssetProducer for asset {}", assetID);
+      return new FileAssetProducer(assetID, assetInfo.name(), assetInfo.type(), file, chunkSize);
+    } catch (IOException e) {
+      log.warn("Could not find asset cache file for asset {}", assetID);
       return null;
     }
   }

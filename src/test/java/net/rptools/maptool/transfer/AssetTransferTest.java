@@ -37,11 +37,9 @@ class AssetTransferTest {
       data[i] = (byte) i;
     }
 
-    File tmpFile = createTempFile(data);
-
     // PRODUCER
-    AssetProducer producer =
-        new AssetProducer(new MD5Key("Testing"), "onetwo", Asset.Type.DATA, tmpFile, 10);
+    var producer =
+        new InMemoryAssetProducer(new MD5Key("Testing"), "onetwo", Asset.Type.DATA, data, 10);
     AssetHeader header = producer.getHeader();
 
     assertNotNull(header);
@@ -79,7 +77,6 @@ class AssetTransferTest {
     assertEquals(data.length, count);
 
     // CLEANUP
-    tmpFile.delete();
     consumer.getFilename().delete();
   }
 
