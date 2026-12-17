@@ -53,6 +53,7 @@ public class AssetProducerManager {
       AssetChunkDto chunk = producer.nextChunk();
       if (!chunk.hasData() || chunk.getData().isEmpty()) {
         // Producer errored out or completed. Don't return it to the round-robin queue.
+        producer.close();
       } else {
         // More chunks may remain, so queue it up again.
         producerList.addLast(producer);
