@@ -15,11 +15,11 @@
 package net.rptools.maptool.server;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Random;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -47,6 +47,7 @@ import net.rptools.maptool.model.GUID;
 import net.rptools.maptool.model.TextMessage;
 import net.rptools.maptool.model.player.Player;
 import net.rptools.maptool.model.player.ServerSidePlayerDatabase;
+import net.rptools.maptool.server.proto.AssetChunkDto;
 import net.rptools.maptool.server.proto.Message;
 import net.rptools.maptool.server.proto.PlayerConnectedMsg;
 import net.rptools.maptool.server.proto.PlayerDisconnectedMsg;
@@ -272,7 +273,7 @@ public class MapToolServer {
     }
     router.addConnection(conn);
 
-    assetManagerMap.put(conn.getId(), new AssetProducerManager());
+    assetManagerMap.put(conn.getId(), new AssetProducerManager(conn.getId()));
 
     synchronized (playerMap) {
       for (Player remotePlayer : playerMap.values()) {
@@ -605,32 +606,43 @@ public class MapToolServer {
 
     @Override
     public void run() {
+      var assetManagers = new ArrayList<AssetProducerManager>();
+
       while (!stop.get()) {
-        Entry<String, AssetProducerManager> entryForException = null;
-        try {
-          boolean lookForMore = false;
-          for (Entry<String, AssetProducerManager> entry : assetManagerMap.entrySet()) {
-            entryForException = entry;
-            var chunk = entry.getValue().nextChunk();
-            if (chunk != null) {
-              lookForMore = true;
-              var msg = UpdateAssetTransferMsg.newBuilder().setChunk(chunk);
-              sendMessage(
-                  entry.getKey(),
-                  MapToolConstants.Channel.IMAGE,
-                  Message.newBuilder().setUpdateAssetTransferMsg(msg).build());
-            }
-          }
-          if (lookForMore) {
+        // Grab the current list of producers.
+        assetManagers.clear();
+        synchronized (assetManagerMap) {
+          assetManagers.addAll(assetManagerMap.values());
+        }
+
+        // Try to grab an asset transfer chunk from each producer.
+        boolean lookForMore = false;
+        for (var manager : assetManagers) {
+          AssetChunkDto chunk;
+          try {
+            chunk = manager.nextChunk();
+          } catch (IOException e) {
+            log.warn("Couldn't retrieve asset chunk for " + manager.getConnectionId(), e);
+            // Skip this one for now.
             continue;
           }
-          // Sleep for a bit
-          synchronized (this) {
-            Thread.sleep(500);
+
+          if (chunk != null) {
+            lookForMore = true;
+            var msg = UpdateAssetTransferMsg.newBuilder().setChunk(chunk);
+            sendMessage(
+                manager.getConnectionId(),
+                MapToolConstants.Channel.IMAGE,
+                Message.newBuilder().setUpdateAssetTransferMsg(msg).build());
           }
-        } catch (Exception e) {
-          log.warn("Couldn't retrieve AssetChunk for " + entryForException.getKey(), e);
-          // keep on going
+        }
+
+        if (!lookForMore) {
+          // We didn't find any chunks. So pause for a bit rather than burning CPU.
+          try {
+            Thread.sleep(500);
+          } catch (InterruptedException e) {
+          }
         }
       }
     }
