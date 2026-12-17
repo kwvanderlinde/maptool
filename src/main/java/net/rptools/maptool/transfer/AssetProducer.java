@@ -22,6 +22,8 @@ import javax.annotation.Nullable;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Creates data chunks for transferring binary data. Assumes large datasets (otherwise it would be a
@@ -30,6 +32,7 @@ import net.rptools.maptool.server.proto.AssetChunkDto;
  * @author trevor
  */
 public class AssetProducer {
+  private static final Logger log = LogManager.getLogger(AssetProducer.class);
   private final AssetHeader header;
   private final File assetFile;
   private final byte[] buffer;
@@ -56,33 +59,32 @@ public class AssetProducer {
   /**
    * Get the next chunk of data
    *
-   * @throws IOException if an I/O error occurs or current position in the file is wrong
    * @return an {@link AssetChunkDto} with the next chunk of data
    */
-  public AssetChunkDto nextChunk() throws IOException {
-    var size = buffer.length;
-    if (currentPosition + size > header.size()) {
-      size = (int) (header.size() - currentPosition);
-    }
+  public AssetChunkDto nextChunk() {
+    var builder = AssetChunkDto.newBuilder().setId(header.id().toString());
 
+    int bytesRead;
     try (FileInputStream in = new FileInputStream(assetFile)) {
-      in.skip(currentPosition);
-      in.read(buffer, 0, size);
+      var bytesSkipped = in.skip(currentPosition);
+      if (bytesSkipped < currentPosition) {
+        throw new IOException(
+            String.format(
+                "Could not skip to the current position. Expected %d but only skipped %d",
+                currentPosition, bytesSkipped));
+      }
+      bytesRead = in.read(buffer);
+    } catch (IOException e) {
+      log.error("Unexpected error while reading data for asset {}", header.id(), e);
+      // Indicate the error by not setting any data.
+      return builder.build();
     }
-    currentPosition += size;
+    if (bytesRead < 0) {
+      // Indicate completion with zero size data.
+      return builder.setData(ByteString.EMPTY).build();
+    }
+    currentPosition += bytesRead;
 
-    return AssetChunkDto.newBuilder()
-        .setId(header.id().toString())
-        .setData(ByteString.copyFrom(buffer, 0, size))
-        .build();
-  }
-
-  /**
-   * Whether all the data has been transferred
-   *
-   * @return true if all data been transferred
-   */
-  public boolean isComplete() {
-    return currentPosition >= header.size();
+    return builder.setData(ByteString.copyFrom(buffer, 0, bytesRead)).build();
   }
 }

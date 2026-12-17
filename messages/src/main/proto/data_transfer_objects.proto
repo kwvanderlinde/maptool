@@ -822,7 +822,7 @@ message AssetTransferHeaderDto {
 
 message AssetChunkDto {
   string id = 1;
-  bytes data = 2;
+  optional bytes data = 2;  // Missing means error. Zero size means completed.
 }
 
 message TokenPropertyValueDto {

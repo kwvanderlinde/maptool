@@ -22,5 +22,7 @@ public interface ConsumerListener {
 
   void assetComplete(MD5Key id, AssetHeader header, File data);
 
+  void assetFailed(MD5Key id);
+
   void assetUpdated(MD5Key id);
 }
