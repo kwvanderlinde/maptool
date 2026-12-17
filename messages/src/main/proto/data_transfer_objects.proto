@@ -816,7 +816,8 @@ message TokenUpdateDto {
 message AssetTransferHeaderDto {
   string id = 1;
   string name = 2;
-  int64  size = 3;
+  optional AssetDtoType type = 3;
+  int64 size = 4;
 }
 
 message AssetChunkDto {
