@@ -29,6 +29,7 @@ import net.rptools.maptool.client.swing.GenericDialog;
 import net.rptools.maptool.language.I18N;
 import net.rptools.maptool.model.Token;
 import net.rptools.maptool.transfer.AssetConsumer;
+import net.rptools.maptool.transfer.AssetHeader;
 import net.rptools.maptool.transfer.ConsumerListener;
 
 /** This dialog is used to display all the assets being transferred */
@@ -125,14 +126,18 @@ public class TransferProgressDialog extends AbeillePanel<Token> implements Consu
 
   ////
   // CONSUMER LISTENER
-  public void assetComplete(MD5Key id, String name, File data) {
+
+  @Override
+  public void assetComplete(MD5Key id, AssetHeader header, File data) {
     updateTransferTable();
   }
 
+  @Override
   public void assetUpdated(MD5Key id) {
     getTransferTable().repaint();
   }
 
+  @Override
   public void assetAdded(MD5Key id) {
     updateTransferTable();
   }

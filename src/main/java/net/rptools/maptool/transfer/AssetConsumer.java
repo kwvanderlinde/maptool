@@ -26,8 +26,8 @@ import net.rptools.maptool.server.proto.AssetChunkDto;
  * @author trevor
  */
 public class AssetConsumer {
-  private File destinationDir;
-  private AssetHeader header;
+  private final File destinationDir;
+  private final AssetHeader header;
   private long currentPosition;
 
   /**
@@ -63,8 +63,8 @@ public class AssetConsumer {
     return header.id();
   }
 
-  public String getName() {
-    return header.name();
+  public AssetHeader getHeader() {
+    return header;
   }
 
   /**

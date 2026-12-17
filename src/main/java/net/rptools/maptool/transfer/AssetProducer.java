@@ -18,7 +18,9 @@ import com.google.protobuf.ByteString;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import javax.annotation.Nullable;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 
 /**
@@ -28,29 +30,27 @@ import net.rptools.maptool.server.proto.AssetChunkDto;
  * @author trevor
  */
 public class AssetProducer {
-  private MD5Key id;
-  private String name;
-  private File assetFile;
+  private final AssetHeader header;
+  private final File assetFile;
   private final byte[] buffer;
-  private long length;
   private long currentPosition = 0;
 
-  public AssetProducer(MD5Key id, String name, File assetFile, int chunkSize) {
+  public AssetProducer(
+      MD5Key id, String name, @Nullable Asset.Type type, File assetFile, int chunkSize) {
     if (assetFile == null || !assetFile.exists() || assetFile.isDirectory()) {
       throw new IllegalArgumentException(assetFile + " is an invalid asset path");
     }
-    this.id = id;
-    this.name = name;
+
+    this.header = new AssetHeader(id, name, type, assetFile.length());
     this.assetFile = assetFile;
     this.buffer = new byte[chunkSize];
-    this.length = assetFile.length();
   }
 
   /**
    * @return the header needed to create the corresponding AssetConsumer
    */
   public AssetHeader getHeader() {
-    return new AssetHeader(id, name, assetFile.length());
+    return header;
   }
 
   /**
@@ -61,8 +61,8 @@ public class AssetProducer {
    */
   public AssetChunkDto nextChunk() throws IOException {
     var size = buffer.length;
-    if (currentPosition + size > length) {
-      size = (int) (length - currentPosition);
+    if (currentPosition + size > header.size()) {
+      size = (int) (header.size() - currentPosition);
     }
 
     try (FileInputStream in = new FileInputStream(assetFile)) {
@@ -72,7 +72,7 @@ public class AssetProducer {
     currentPosition += size;
 
     return AssetChunkDto.newBuilder()
-        .setId(id.toString())
+        .setId(header.id().toString())
         .setData(ByteString.copyFrom(buffer, 0, size))
         .build();
   }
@@ -83,6 +83,6 @@ public class AssetProducer {
    * @return true if all data been transferred
    */
   public boolean isComplete() {
-    return currentPosition >= length;
+    return currentPosition >= header.size();
   }
 }

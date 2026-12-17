@@ -1028,7 +1028,11 @@ public class ServerMessageHandler implements MessageHandler {
     try {
       var chunkSize = 5 * 1024; /* 5 KiB chunks */
       return new AssetProducer(
-          assetID, assetInfo.name(), AssetManager.getAssetCacheFile(assetID), chunkSize);
+          assetID,
+          assetInfo.name(),
+          assetInfo.type(),
+          AssetManager.getAssetCacheFile(assetID),
+          chunkSize);
     } catch (IllegalArgumentException iae) {
       log.warn("Unable to create AssetProducer for asset {}", assetID);
       return null;

@@ -14,20 +14,35 @@
  */
 package net.rptools.maptool.transfer;
 
+import javax.annotation.Nullable;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetTransferHeaderDto;
 
-public record AssetHeader(MD5Key id, String name, long size) {
+/**
+ * Metadata to needed to track and interpret an asset transfer.
+ *
+ * @param id The asset hash
+ * @param name The name of the asset, for display purposes
+ * @param type The type of the asset, or {@code null} if not known.
+ * @param size The size of the asset stream in bytes.
+ */
+public record AssetHeader(MD5Key id, String name, @Nullable Asset.Type type, long size) {
 
   public static AssetHeader fromDto(AssetTransferHeaderDto dto) {
-    return new AssetHeader(new MD5Key(dto.getId()), dto.getName(), dto.getSize());
+    return new AssetHeader(
+        new MD5Key(dto.getId()),
+        dto.getName(),
+        dto.hasType() ? Asset.Type.fromDto(dto.getType()) : null,
+        dto.getSize());
   }
 
   public AssetTransferHeaderDto toDto() {
-    return AssetTransferHeaderDto.newBuilder()
-        .setName(name)
-        .setId(id.toString())
-        .setSize(size)
-        .build();
+    var builder =
+        AssetTransferHeaderDto.newBuilder().setName(name).setId(id.toString()).setSize(size);
+    if (type != null) {
+      builder.setType(type.toDto());
+    }
+    return builder.build();
   }
 }

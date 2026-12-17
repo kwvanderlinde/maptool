@@ -78,8 +78,7 @@ public class ServerMessageHandlerGetAssetTest {
                   var headerDto = msg.getStartAssetTransferMsg().getHeader();
                   assertEquals(assetId.toString(), headerDto.getId());
                   assertEquals(asset.getName(), headerDto.getName());
-                  // assertEquals("mtlib", assetDto.getExtension());
-                  // assertEquals(AssetDtoType.MTLIB, assetDto.getType());
+                  assertEquals(AssetDtoType.MTLIB, headerDto.getType());
                   assertEquals(data.length, headerDto.getSize());
                 }));
 
@@ -90,8 +89,7 @@ public class ServerMessageHandlerGetAssetTest {
                 producer -> {
                   assertEquals(assetId, producer.getHeader().id());
                   assertEquals(asset.getName(), producer.getHeader().name());
-                  // assertEquals("mtlib", assetDto.getExtension());
-                  // assertEquals(AssetDtoType.MTLIB, assetDto.getType());
+                  assertEquals(Asset.Type.MTLIB, producer.getHeader().type());
                   assertEquals(data.length, producer.getHeader().size());
                 }));
   }

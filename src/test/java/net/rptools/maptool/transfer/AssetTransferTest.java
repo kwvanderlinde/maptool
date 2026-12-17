@@ -21,6 +21,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,8 @@ class AssetTransferTest {
     File tmpFile = createTempFile(data);
 
     // PRODUCER
-    AssetProducer producer = new AssetProducer(new MD5Key("Testing"), "onetwo", tmpFile, 10);
+    AssetProducer producer =
+        new AssetProducer(new MD5Key("Testing"), "onetwo", Asset.Type.DATA, tmpFile, 10);
     AssetHeader header = producer.getHeader();
 
     assertNotNull(header);
