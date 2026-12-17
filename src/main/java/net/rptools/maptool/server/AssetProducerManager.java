@@ -21,7 +21,16 @@ import net.rptools.maptool.server.proto.AssetChunkDto;
 import net.rptools.maptool.transfer.AssetProducer;
 
 public class AssetProducerManager {
+  private final String connectionId;
   private final List<AssetProducer> producerList = new LinkedList<>();
+
+  public AssetProducerManager(String connectionId) {
+    this.connectionId = connectionId;
+  }
+
+  public String getConnectionId() {
+    return connectionId;
+  }
 
   /**
    * Add a new producer to the chunk queue. Assumes that the header has already been transferred to
