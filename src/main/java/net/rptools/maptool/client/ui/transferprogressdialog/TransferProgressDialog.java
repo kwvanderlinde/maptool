@@ -15,7 +15,6 @@
 package net.rptools.maptool.client.ui.transferprogressdialog;
 
 import java.awt.EventQueue;
-import java.io.File;
 import java.text.NumberFormat;
 import java.util.List;
 import javax.swing.JTable;
@@ -128,7 +127,7 @@ public class TransferProgressDialog extends AbeillePanel<Token> implements Consu
   // CONSUMER LISTENER
 
   @Override
-  public void assetComplete(MD5Key id, AssetHeader header, File data) {
+  public void assetComplete(MD5Key id, AssetHeader header, byte[] data) {
     updateTransferTable();
   }
 

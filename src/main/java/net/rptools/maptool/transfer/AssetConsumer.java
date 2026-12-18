@@ -14,9 +14,9 @@
  */
 package net.rptools.maptool.transfer;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.BufferOverflowException;
+import java.nio.ByteBuffer;
 import net.rptools.lib.MD5Key;
 
 /**
@@ -25,34 +25,21 @@ import net.rptools.lib.MD5Key;
  * @author trevor
  */
 public class AssetConsumer {
-  private final File destinationDir;
   private final AssetHeader header;
-  private long currentPosition;
+  private final ByteBuffer buffer;
 
   /**
    * Create a new asset consumer, it will prepare a place to receive the incoming data chunks. When
    * complete the resulting file can be found at getFilename()
    *
-   * @param destinationDir - location to store the incoming file
    * @param header - from the corresponding AssetProducer
    */
-  public AssetConsumer(File destinationDir, AssetHeader header) {
+  public AssetConsumer(AssetHeader header) {
     if (header == null) {
       throw new IllegalArgumentException("Header cannot be null");
     }
-    if (destinationDir == null) {
-      destinationDir = new File(".");
-    }
-    this.destinationDir = destinationDir;
     this.header = header;
-    // Setup
-    if (!destinationDir.exists()) {
-      destinationDir.mkdirs();
-    }
-    // Cleanup
-    if (getFilename().exists()) {
-      getFilename().delete();
-    }
+    this.buffer = ByteBuffer.wrap(new byte[(int) header.size()]);
   }
 
   /**
@@ -74,11 +61,15 @@ public class AssetConsumer {
    *     exist but cannot be created, or cannot be opened for any other reason
    */
   public void update(byte[] data) throws IOException {
-    File file = getFilename();
-    try (FileOutputStream out = new FileOutputStream(file, true)) {
-      out.write(data);
+    try {
+      buffer.put(data);
+    } catch (BufferOverflowException e) {
+      throw new IOException("Buffer overrun", e);
     }
-    currentPosition += data.length;
+  }
+
+  public byte[] getData() {
+    return buffer.array();
   }
 
   /**
@@ -87,23 +78,14 @@ public class AssetConsumer {
    * @return true if all data been transferred
    */
   public boolean isComplete() {
-    return currentPosition >= header.size();
+    return !buffer.hasRemaining();
   }
 
   public double getPercentComplete() {
-    return currentPosition / (double) header.size();
+    return buffer.position() / (double) buffer.capacity();
   }
 
   public long getSize() {
-    return header.size();
-  }
-
-  /**
-   * When complete this will point to the file containing the data
-   *
-   * @return the file with the data
-   */
-  public File getFilename() {
-    return new File(destinationDir.getAbsolutePath() + "/" + header.id() + ".part");
+    return buffer.capacity();
   }
 }
