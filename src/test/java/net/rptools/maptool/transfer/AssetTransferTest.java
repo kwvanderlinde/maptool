@@ -16,10 +16,6 @@ package net.rptools.maptool.transfer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
@@ -46,7 +42,7 @@ class AssetTransferTest {
     assertEquals(data.length, header.size());
 
     // CONSUMER
-    AssetConsumer consumer = new AssetConsumer(new File("."), header);
+    AssetConsumer consumer = new AssetConsumer(header);
 
     assertFalse(consumer.isComplete());
 
@@ -63,34 +59,14 @@ class AssetTransferTest {
 
     // CHECK
     assertTrue(consumer.isComplete());
-    assertTrue(consumer.getFilename().exists());
-    assertEquals(header.size(), consumer.getFilename().length());
 
-    int count = 0;
-    int val;
-    FileInputStream in = new FileInputStream(consumer.getFilename());
-    while ((val = in.read()) != -1) {
-      assertEquals(data[count], (byte) val);
-      count++;
+    var consumerData = consumer.getData();
+    assertEquals(header.size(), consumerData.length);
+    assertEquals(data.length, consumerData.length);
+
+    var data2 = consumer.getData();
+    for (int count = 0; count < data.length; ++count) {
+      assertEquals(data[count], data2[count]);
     }
-    in.close();
-    assertEquals(data.length, count);
-
-    // CLEANUP
-    consumer.getFilename().delete();
-  }
-
-  @Test
-  @DisplayName("Test Creating a temporary file.")
-  File createTempFile(byte[] data) throws IOException {
-
-    File file = new File("tmp.dat");
-    FileOutputStream out = new FileOutputStream(file);
-
-    out.write(data);
-
-    out.close();
-
-    return file;
   }
 }

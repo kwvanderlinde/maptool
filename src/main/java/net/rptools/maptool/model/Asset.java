@@ -36,6 +36,7 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
@@ -467,10 +468,10 @@ public final class Asset {
    * @return the newly created asset.
    * @throws IOException if there is an error.
    */
-  public static Asset createAssetDetectType(String name, byte[] data, File file)
+  public static Asset createAssetDetectType(String name, byte[] data, @Nullable File file)
       throws IOException {
     MediaType mediaType = getMediaType(name, data);
-    var factory = Type.fromMediaType(mediaType, file.getPath()).getFactory();
+    var factory = Type.fromMediaType(mediaType, file == null ? null : file.getPath()).getFactory();
     return factory.apply(name, data);
   }
 

@@ -81,16 +81,13 @@ public class AssetConsumerManager {
       for (ConsumerListener listener : consumerListenerList) {
         listener.assetFailed(consumer.getId());
       }
-      // Now that everyone has been notified, remove the temp file
-      consumer.getFilename().delete();
     } else if (chunk.getData().isEmpty()) {
       // Completion.
+      var data = consumer.getData();
       consumerMap.remove(consumer.getId());
       for (ConsumerListener listener : consumerListenerList) {
-        listener.assetComplete(consumer.getId(), consumer.getHeader(), consumer.getFilename());
+        listener.assetComplete(consumer.getId(), consumer.getHeader(), data);
       }
-      // Now that everyone has been notified, remove the temp file
-      consumer.getFilename().delete();
     } else {
       // Regular chunk.
       try {

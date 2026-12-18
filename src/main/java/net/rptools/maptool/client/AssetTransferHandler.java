@@ -14,14 +14,12 @@
  */
 package net.rptools.maptool.client;
 
-import java.io.File;
 import java.io.IOException;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.model.AssetManager;
 import net.rptools.maptool.transfer.AssetHeader;
 import net.rptools.maptool.transfer.ConsumerListener;
-import org.apache.commons.io.FileUtils;
 
 /**
  * Handles incoming segmented assets
@@ -30,16 +28,13 @@ import org.apache.commons.io.FileUtils;
  */
 public class AssetTransferHandler implements ConsumerListener {
   @Override
-  public void assetComplete(MD5Key id, AssetHeader header, File data) {
-    byte[] assetData;
+  public void assetComplete(MD5Key id, AssetHeader header, byte[] data) {
     try {
-      assetData = FileUtils.readFileToByteArray(data);
-
       Asset asset;
       if (header.type() == null) {
-        asset = Asset.createAssetDetectType(header.name(), assetData, data);
+        asset = Asset.createAssetDetectType(header.name(), data, null);
       } else {
-        asset = header.type().getFactory().apply(header.name(), assetData);
+        asset = header.type().getFactory().apply(header.name(), data);
       }
 
       if (!asset.getMD5Key().equals(id)) {
