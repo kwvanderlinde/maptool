@@ -46,6 +46,8 @@ public interface AssetProducer extends AutoCloseable {
    * <p>Completion chunks and error chunks indicate to clients that the server will stop
    * transferring data.
    *
+   * <p>This method never blocks to wait for data.
+   *
    * @return an {@link AssetChunkDto} with the next chunk of data, or {@code null} if no chunk is
    *     available.
    */

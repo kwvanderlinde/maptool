@@ -15,11 +15,14 @@
 package net.rptools.maptool.transfer;
 
 import com.google.protobuf.ByteString;
-import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.FileChannel;
+import java.nio.file.StandardOpenOption;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.rptools.lib.MD5Key;
@@ -31,26 +34,30 @@ import org.apache.logging.log4j.Logger;
 /**
  * An {@link AssetProducer} that reads from a file.
  *
- * @implNote Although this could be readily be generalized to operate on an arbitrary {@link
- *     InputStream}, we deliberately accept a {@link FileInputStream} so that it is not
- *     inadvertently used with a {@link ByteArrayInputStream} or similar. Although nothing bad would
- *     happen, there is the much more direct {@link InMemoryAssetProducer} for chunking in-memory
- *     assets.
+ * @apiNote If your data is already in memory, look for {@link InMemoryAssetProducer}!
  */
 public class FileAssetProducer implements AssetProducer {
   private static final Logger log = LogManager.getLogger(FileAssetProducer.class);
 
   private final AssetHeader header;
-  private final FileInputStream input;
-  private final byte[] buffer;
-  private boolean closed;
+  private final ArrayBlockingQueue<AssetChunkDto> queue;
+  private final AtomicBoolean stop;
+  private final Thread thread;
 
   public FileAssetProducer(
       MD5Key id, String name, @Nullable Asset.Type type, @Nonnull File file, int chunkSize)
       throws IOException {
-    this.input = new FileInputStream(file);
+    var input = FileChannel.open(file.toPath(), StandardOpenOption.READ);
+
     this.header = new AssetHeader(id, name, type, file.length());
-    this.buffer = new byte[chunkSize];
+    // We really don't need a large capacity since other producers will get a turn while we fill up
+    // our queue.
+    this.queue = new ArrayBlockingQueue<>(5);
+    this.stop = new AtomicBoolean(false);
+    this.thread =
+        Thread.ofVirtual()
+            .name(String.format("AssetProducer-%s", id))
+            .start(new ChunkingTask(input, chunkSize));
   }
 
   /**
@@ -60,14 +67,10 @@ public class FileAssetProducer implements AssetProducer {
    */
   @Override
   public void close() {
-    if (!closed) {
-      closed = true;
-      try {
-        input.close();
-      } catch (IOException e) {
-        log.warn("Failed to close stream for asset {}", header.id(), e);
-      }
-    }
+    this.stop.compareAndSet(false, true);
+    // We could join on the thread as well to make sure it finishes, but there's really no point.
+    // Interrupting it at least allows any blocking operations to quit.
+    this.thread.interrupt();
   }
 
   @Override
@@ -77,28 +80,70 @@ public class FileAssetProducer implements AssetProducer {
 
   @Override
   public AssetChunkDto nextChunk() {
-    var builder = AssetChunkDto.newBuilder().setId(header.id().toString());
+    return this.queue.poll();
+  }
 
-    if (closed) {
-      // This shouldn't happen. So return an error chunk by not setting any data.
-      return builder.build();
+  /**
+   * Chunks the input file, pushing each chunk on {@link #queue}.
+   *
+   * <p>This thread will block if it is running far ahead of the reader of {@link #nextChunk()}
+   * since the queue will fill up.
+   */
+  private final class ChunkingTask implements Runnable {
+    private final FileChannel input;
+    private final int chunkSize;
+
+    public ChunkingTask(FileChannel input, int chunkSize) {
+      this.input = input;
+      this.chunkSize = chunkSize;
     }
 
-    int bytesRead;
-    try {
-      bytesRead = input.read(buffer);
-    } catch (IOException e) {
-      log.error("Unexpected error while reading data for asset {}", header.id(), e);
-      // Indicate the error by not setting any data.
-      return builder.build();
+    @Override
+    public void run() {
+      var buffer = ByteBuffer.allocate(chunkSize);
+      try (var in = input) {
+        var builder = AssetChunkDto.newBuilder().setId(header.id().toString());
+        while (!stop.get()) {
+          buffer.clear();
+          int bytesRead;
+          try {
+            bytesRead = in.read(buffer); // Blocks, but is interruptible.
+          } catch (ClosedByInterruptException e) {
+            // Thread was interrupted while we were reading, i.e., AssetProducer was closed. This is
+            // not a transfer error, so don't produce an asset chunk. Just clean up.
+            return;
+          } catch (IOException e) {
+            log.error("Unexpected error while reading data for asset {}", header.id(), e);
+            // Indicate the error by not setting any data.
+            enqueue(builder.clearData().build());
+            return;
+          }
+          buffer.flip();
+
+          if (bytesRead == 0) {
+            // Nothing was read, but there's also no error.
+            continue;
+          } else if (bytesRead < 0) {
+            // EOF. Indicate completion with zero size data.
+            enqueue(builder.setData(ByteString.EMPTY).build());
+            return;
+          } else {
+            enqueue(builder.setData(ByteString.copyFrom(buffer)).build());
+          }
+        }
+      } catch (IOException e) {
+        log.warn("Failed to close stream for asset {}", header.id(), e);
+      }
     }
 
-    if (bytesRead < 0) {
-      // Indicate completion with zero size data.
-      return builder.setData(ByteString.EMPTY).build();
+    private void enqueue(AssetChunkDto message) {
+      try {
+        queue.put(message);
+      } catch (InterruptedException e) {
+        log.info("Interrupted while trying to enqueue the next message.");
+        // The thread will quit the next time through its loop.
+        stop.set(true);
+      }
     }
-
-    // A regular chunk with real data.
-    return builder.setData(ByteString.copyFrom(buffer, 0, bytesRead)).build();
   }
 }
