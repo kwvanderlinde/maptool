@@ -17,6 +17,7 @@ package net.rptools.maptool.transfer;
 import static org.junit.jupiter.api.Assertions.*;
 
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,8 @@ class AssetTransferTest {
     }
 
     // PRODUCER
-    AssetProducer producer = new InMemoryAssetProducer(new MD5Key("Testing"), "onetwo", data, 10);
+    AssetProducer producer =
+        new InMemoryAssetProducer(new MD5Key("Testing"), "onetwo", data, Asset.Type.DATA, 10);
     AssetHeader header = producer.getHeader();
 
     assertNotNull(header);

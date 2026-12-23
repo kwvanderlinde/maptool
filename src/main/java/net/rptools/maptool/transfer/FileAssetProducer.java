@@ -19,7 +19,9 @@ import com.google.protobuf.Empty;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import javax.annotation.Nullable;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -36,9 +38,10 @@ public class FileAssetProducer implements AssetProducer {
   private final FileInputStream input;
   private final byte[] buffer;
 
-  public FileAssetProducer(MD5Key id, String name, File assetFile, int chunkSize)
+  public FileAssetProducer(
+      MD5Key id, String name, File assetFile, @Nullable Asset.Type type, int chunkSize)
       throws IOException {
-    this.header = new AssetHeader(id, name, assetFile.length());
+    this.header = new AssetHeader(id, name, assetFile.length(), type);
     this.input = new FileInputStream(assetFile);
     this.buffer = new byte[chunkSize];
   }

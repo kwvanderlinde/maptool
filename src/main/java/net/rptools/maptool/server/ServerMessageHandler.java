@@ -1020,7 +1020,8 @@ public class ServerMessageHandler implements MessageHandler {
     if (AssetManager.hasAssetInMemory(assetID)) {
       var asset = AssetManager.getAsset(assetID);
       if (asset != null) {
-        return new InMemoryAssetProducer(assetID, asset.getName(), asset.getData(), chunkSize);
+        return new InMemoryAssetProducer(
+            assetID, asset.getName(), asset.getData(), asset.getType(), chunkSize);
       }
     }
 
@@ -1034,7 +1035,11 @@ public class ServerMessageHandler implements MessageHandler {
 
     try {
       return new FileAssetProducer(
-          assetID, assetInfo.name(), AssetManager.getAssetCacheFile(assetID), chunkSize);
+          assetID,
+          assetInfo.name(),
+          AssetManager.getAssetCacheFile(assetID),
+          assetInfo.type(),
+          chunkSize);
     } catch (IOException e) {
       log.warn("Unable to create AssetProducer for asset {}", assetID);
       return new FailingAssetProducer(assetID, Asset.BROKEN_IMAGE_NAME);

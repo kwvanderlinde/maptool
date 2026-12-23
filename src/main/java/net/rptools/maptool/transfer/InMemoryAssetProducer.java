@@ -18,6 +18,7 @@ import com.google.protobuf.ByteString;
 import com.google.protobuf.Empty;
 import java.nio.ByteBuffer;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 
 /**
@@ -30,8 +31,9 @@ public class InMemoryAssetProducer implements AssetProducer {
   private final ByteBuffer data;
   private final int chunkSize;
 
-  public InMemoryAssetProducer(MD5Key id, String name, byte[] data, int chunkSize) {
-    this.header = new AssetHeader(id, name, data.length);
+  public InMemoryAssetProducer(
+      MD5Key id, String name, byte[] data, Asset.Type type, int chunkSize) {
+    this.header = new AssetHeader(id, name, data.length, type);
     this.data = ByteBuffer.wrap(data);
     this.chunkSize = chunkSize;
   }

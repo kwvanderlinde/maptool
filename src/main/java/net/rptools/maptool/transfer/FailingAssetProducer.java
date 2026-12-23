@@ -16,6 +16,7 @@ package net.rptools.maptool.transfer;
 
 import com.google.protobuf.Empty;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -27,7 +28,7 @@ public class FailingAssetProducer implements AssetProducer {
   private final AssetHeader header;
 
   public FailingAssetProducer(MD5Key id, String name) {
-    this.header = new AssetHeader(id, name, 0);
+    this.header = new AssetHeader(id, name, 0, Asset.Type.INVALID);
   }
 
   @Override
