@@ -16,9 +16,6 @@ package net.rptools.maptool.transfer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.server.proto.AssetChunkDto;
 import org.junit.jupiter.api.DisplayName;
@@ -35,10 +32,8 @@ class AssetTransferTest {
       data[i] = (byte) i;
     }
 
-    File tmpFile = createTempFile(data);
-
     // PRODUCER
-    AssetProducer producer = new FileAssetProducer(new MD5Key("Testing"), "onetwo", tmpFile, 10);
+    AssetProducer producer = new InMemoryAssetProducer(new MD5Key("Testing"), "onetwo", data, 10);
     AssetHeader header = producer.getHeader();
 
     assertNotNull(header);
@@ -64,20 +59,5 @@ class AssetTransferTest {
     assertEquals(data.length, consumerData.length);
 
     assertArrayEquals(data, consumerData, "The consumer should have the same data as the original");
-
-    // CLEANUP
-    tmpFile.delete();
-  }
-
-  File createTempFile(byte[] data) throws IOException {
-
-    File file = new File("tmp.dat");
-    FileOutputStream out = new FileOutputStream(file);
-
-    out.write(data);
-
-    out.close();
-
-    return file;
   }
 }
