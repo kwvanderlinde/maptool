@@ -28,7 +28,6 @@ import net.rptools.lib.MD5Key;
 import net.rptools.maptool.common.MapToolConstants;
 import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.model.AssetManager;
-import net.rptools.maptool.server.proto.AssetDtoType;
 import net.rptools.maptool.server.proto.GetAssetMsg;
 import net.rptools.maptool.server.proto.Message;
 import org.junit.jupiter.api.AfterEach;
@@ -134,25 +133,33 @@ public class ServerMessageHandlerGetAssetTest {
   }
 
   @Test
-  void anUnknownAssetGetsTheBrokenImage() {
-    var unknown = new MD5Key(("missing " + UUID.randomUUID()).getBytes(StandardCharsets.UTF_8));
+  void anUnknownAssetIsSentViaAssetProducer() {
+    assetId = new MD5Key(("missing " + UUID.randomUUID()).getBytes(StandardCharsets.UTF_8));
 
-    requestAsset(unknown);
+    requestAsset(assetId);
 
     verify(server)
         .sendMessage(
             eq("another-client"),
+            eq(MapToolConstants.Channel.IMAGE),
             assertArg(
                 msg -> {
-                  assertTrue(msg.hasPutAssetMsg());
-                  assertTrue(msg.getPutAssetMsg().hasAsset());
+                  assertTrue(msg.hasStartAssetTransferMsg());
 
-                  var assetDto = msg.getPutAssetMsg().getAsset();
-                  assertEquals(unknown.toString(), assetDto.getMd5Key());
-                  assertEquals("broken", assetDto.getName());
-                  assertEquals(".png", assetDto.getExtension());
-                  assertEquals(AssetDtoType.IMAGE, assetDto.getType());
-                  assertEquals(0, assetDto.getData().size());
+                  var headerDto = msg.getStartAssetTransferMsg().getHeader();
+                  assertEquals(assetId.toString(), headerDto.getId());
+                  assertEquals(Asset.BROKEN_IMAGE_NAME, headerDto.getName());
+                  assertEquals(0, headerDto.getSize());
+                }));
+
+    verify(server)
+        .addAssetProducer(
+            eq("another-client"),
+            assertArg(
+                producer -> {
+                  assertEquals(assetId, producer.getHeader().id());
+                  assertEquals(Asset.BROKEN_IMAGE_NAME, producer.getHeader().name());
+                  assertEquals(0, producer.getHeader().size());
                 }));
   }
 

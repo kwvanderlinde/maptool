@@ -22,7 +22,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import javax.annotation.Nullable;
+import javax.annotation.Nonnull;
 import net.rptools.clientserver.simple.MessageHandler;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.client.ClientMessageHandler;
@@ -44,6 +44,7 @@ import net.rptools.maptool.model.zones.ZoneAdded;
 import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.proto.*;
 import net.rptools.maptool.transfer.AssetProducer;
+import net.rptools.maptool.transfer.FailingAssetProducer;
 import net.rptools.maptool.transfer.FileAssetProducer;
 import net.rptools.maptool.transfer.InMemoryAssetProducer;
 import org.apache.logging.log4j.LogManager;
@@ -1005,22 +1006,15 @@ public class ServerMessageHandler implements MessageHandler {
     }
 
     var producer = createAssetProducer(assetID);
-    if (producer == null) {
-      // Sending an empty asset will cause a failure of the image to load on the client side,
-      // showing a broken image instead of blowing up
-      var msg = PutAssetMsg.newBuilder().setAsset(Asset.createBrokenImageAsset(assetID).toDto());
-      server.sendMessage(id, Message.newBuilder().setPutAssetMsg(msg).build());
-    } else {
-      var msg = StartAssetTransferMsg.newBuilder().setHeader(producer.getHeader().toDto());
-      server.sendMessage(
-          id,
-          MapToolConstants.Channel.IMAGE,
-          Message.newBuilder().setStartAssetTransferMsg(msg).build());
-      server.addAssetProducer(id, producer);
-    }
+    var msg = StartAssetTransferMsg.newBuilder().setHeader(producer.getHeader().toDto());
+    server.sendMessage(
+        id,
+        MapToolConstants.Channel.IMAGE,
+        Message.newBuilder().setStartAssetTransferMsg(msg).build());
+    server.addAssetProducer(id, producer);
   }
 
-  private @Nullable AssetProducer createAssetProducer(MD5Key assetID) {
+  private @Nonnull AssetProducer createAssetProducer(MD5Key assetID) {
     var chunkSize = 5 * 1024; /* 5 KiB chunks */
 
     if (AssetManager.hasAssetInMemory(assetID)) {
@@ -1035,7 +1029,7 @@ public class ServerMessageHandler implements MessageHandler {
     File file = AssetManager.getAssetCacheFile(assetID);
     if (file == null) {
       log.warn("Unable to find file for AssetProducer for asset {}", assetID);
-      return null;
+      return new FailingAssetProducer(assetID, Asset.BROKEN_IMAGE_NAME);
     }
 
     try {
@@ -1043,7 +1037,7 @@ public class ServerMessageHandler implements MessageHandler {
           assetID, assetInfo.name(), AssetManager.getAssetCacheFile(assetID), chunkSize);
     } catch (IOException e) {
       log.warn("Unable to create AssetProducer for asset {}", assetID);
-      return null;
+      return new FailingAssetProducer(assetID, Asset.BROKEN_IMAGE_NAME);
     }
   }
 
