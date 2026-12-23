@@ -14,12 +14,14 @@
  */
 package net.rptools.maptool.transfer;
 
+import javax.annotation.Nullable;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 
 public interface ConsumerListener {
   void assetAdded(MD5Key id);
 
-  void assetComplete(MD5Key id, String name, byte[] data);
+  void assetComplete(MD5Key id, String name, byte[] data, @Nullable Asset.Type type);
 
   void assetFailed(MD5Key id);
 

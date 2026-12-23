@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.nio.BufferOverflowException;
 import java.nio.ByteBuffer;
 import net.rptools.lib.MD5Key;
+import net.rptools.maptool.model.Asset;
 
 /**
  * Receiving end of AssetProducer
@@ -51,6 +52,10 @@ public class AssetConsumer {
 
   public String getName() {
     return header.name();
+  }
+
+  public Asset.Type getType() {
+    return header.type();
   }
 
   /**

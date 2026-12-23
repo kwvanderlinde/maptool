@@ -109,7 +109,8 @@ public class AssetConsumerManager {
 
     consumerMap.remove(consumer.getId());
     for (ConsumerListener listener : consumerListenerList) {
-      listener.assetComplete(consumer.getId(), consumer.getName(), consumer.getData());
+      listener.assetComplete(
+          consumer.getId(), consumer.getName(), consumer.getData(), consumer.getType());
     }
   }
 

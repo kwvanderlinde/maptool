@@ -17,6 +17,7 @@ package net.rptools.maptool.client.ui.transferprogressdialog;
 import java.awt.EventQueue;
 import java.text.NumberFormat;
 import java.util.List;
+import javax.annotation.Nullable;
 import javax.swing.JTable;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableColumnModel;
@@ -26,6 +27,7 @@ import net.rptools.maptool.client.swing.AbeillePanel;
 import net.rptools.maptool.client.swing.ButtonKind;
 import net.rptools.maptool.client.swing.GenericDialog;
 import net.rptools.maptool.language.I18N;
+import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.model.Token;
 import net.rptools.maptool.transfer.AssetConsumer;
 import net.rptools.maptool.transfer.ConsumerListener;
@@ -125,7 +127,7 @@ public class TransferProgressDialog extends AbeillePanel<Token> implements Consu
   ////
   // CONSUMER LISTENER
   @Override
-  public void assetComplete(MD5Key id, String name, byte[] data) {
+  public void assetComplete(MD5Key id, String name, byte[] data, @Nullable Asset.Type type) {
     updateTransferTable();
   }
 

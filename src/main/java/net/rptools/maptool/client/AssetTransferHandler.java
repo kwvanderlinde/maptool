@@ -15,6 +15,7 @@
 package net.rptools.maptool.client;
 
 import java.io.IOException;
+import javax.annotation.Nullable;
 import net.rptools.lib.MD5Key;
 import net.rptools.maptool.model.Asset;
 import net.rptools.maptool.model.AssetManager;
@@ -31,13 +32,17 @@ public class AssetTransferHandler implements ConsumerListener {
   private static final Logger log = LogManager.getLogger(AssetTransferHandler.class);
 
   @Override
-  public void assetComplete(MD5Key id, String name, byte[] assetData) {
+  public void assetComplete(MD5Key id, String name, byte[] assetData, @Nullable Asset.Type type) {
     Asset asset;
-    try {
-      asset = Asset.createAssetDetectType(name, assetData);
-    } catch (IOException ioe) {
-      log.error("Error loading composed asset file: {}", id, ioe);
-      return;
+    if (type == null) {
+      try {
+        asset = Asset.createAssetDetectType(name, assetData);
+      } catch (IOException ioe) {
+        log.error("Error loading composed asset file: {}", id, ioe);
+        return;
+      }
+    } else {
+      asset = type.getFactory().apply(name, assetData);
     }
 
     if (!asset.getMD5Key().equals(id)) {
