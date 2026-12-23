@@ -14,7 +14,6 @@
  */
 package net.rptools.maptool.server;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,7 +96,7 @@ public class ServerMessageHandlerGetAssetTest {
   }
 
   @Test
-  void anAssetHeldInMemorySkipsTheMissingCacheFile() {
+  void anAssetHeldInMemoryIsSentViaAssetProducer() {
     // Keep the asset out of the cache directory, as it is on the host until the background
     // write has finished.
     AssetManager.setUsePersistentCache(false);
@@ -112,17 +111,25 @@ public class ServerMessageHandlerGetAssetTest {
     verify(server)
         .sendMessage(
             eq("another-client"),
+            eq(MapToolConstants.Channel.IMAGE),
             assertArg(
                 msg -> {
-                  assertTrue(msg.hasPutAssetMsg());
-                  assertTrue(msg.getPutAssetMsg().hasAsset());
+                  assertTrue(msg.hasStartAssetTransferMsg());
 
-                  var assetDto = msg.getPutAssetMsg().getAsset();
-                  assertEquals(assetId.toString(), assetDto.getMd5Key());
-                  assertEquals("probe", assetDto.getName());
-                  assertEquals("mtlib", assetDto.getExtension());
-                  assertEquals(AssetDtoType.MTLIB, assetDto.getType());
-                  assertArrayEquals(data, assetDto.getData().toByteArray());
+                  var headerDto = msg.getStartAssetTransferMsg().getHeader();
+                  assertEquals(assetId.toString(), headerDto.getId());
+                  assertEquals(asset.getName(), headerDto.getName());
+                  assertEquals(data.length, headerDto.getSize());
+                }));
+
+    verify(server)
+        .addAssetProducer(
+            eq("another-client"),
+            assertArg(
+                producer -> {
+                  assertEquals(assetId, producer.getHeader().id());
+                  assertEquals(asset.getName(), producer.getHeader().name());
+                  assertEquals(data.length, producer.getHeader().size());
                 }));
   }
 

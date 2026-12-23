@@ -45,6 +45,7 @@ import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.proto.*;
 import net.rptools.maptool.transfer.AssetProducer;
 import net.rptools.maptool.transfer.FileAssetProducer;
+import net.rptools.maptool.transfer.InMemoryAssetProducer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -1005,15 +1006,9 @@ public class ServerMessageHandler implements MessageHandler {
 
     var producer = createAssetProducer(assetID);
     if (producer == null) {
-      // The cache file is written in the background, so an asset that was just added may only be
-      // in memory for now. Send that copy if there is one.
-      Asset asset = AssetManager.hasAssetInMemory(assetID) ? AssetManager.getAsset(assetID) : null;
-      if (asset == null || asset.getData() == null || asset.getData().length == 0) {
-        // Sending an empty asset will cause a failure of the image to load on the client side,
-        // showing a broken image instead of blowing up
-        asset = Asset.createBrokenImageAsset(assetID);
-      }
-      var msg = PutAssetMsg.newBuilder().setAsset(asset.toDto());
+      // Sending an empty asset will cause a failure of the image to load on the client side,
+      // showing a broken image instead of blowing up
+      var msg = PutAssetMsg.newBuilder().setAsset(Asset.createBrokenImageAsset(assetID).toDto());
       server.sendMessage(id, Message.newBuilder().setPutAssetMsg(msg).build());
     } else {
       var msg = StartAssetTransferMsg.newBuilder().setHeader(producer.getHeader().toDto());
@@ -1026,6 +1021,15 @@ public class ServerMessageHandler implements MessageHandler {
   }
 
   private @Nullable AssetProducer createAssetProducer(MD5Key assetID) {
+    var chunkSize = 5 * 1024; /* 5 KiB chunks */
+
+    if (AssetManager.hasAssetInMemory(assetID)) {
+      var asset = AssetManager.getAsset(assetID);
+      if (asset != null) {
+        return new InMemoryAssetProducer(assetID, asset.getName(), asset.getData(), chunkSize);
+      }
+    }
+
     AssetInfo assetInfo = AssetManager.getAssetInfo(assetID);
 
     File file = AssetManager.getAssetCacheFile(assetID);
@@ -1035,7 +1039,6 @@ public class ServerMessageHandler implements MessageHandler {
     }
 
     try {
-      var chunkSize = 5 * 1024; /* 5 KiB chunks */
       return new FileAssetProducer(
           assetID, assetInfo.name(), AssetManager.getAssetCacheFile(assetID), chunkSize);
     } catch (IOException e) {
