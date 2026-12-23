@@ -38,7 +38,7 @@ class AssetTransferTest {
     File tmpFile = createTempFile(data);
 
     // PRODUCER
-    AssetProducer producer = new AssetProducer(new MD5Key("Testing"), "onetwo", tmpFile, 10);
+    AssetProducer producer = new FileAssetProducer(new MD5Key("Testing"), "onetwo", tmpFile, 10);
     AssetHeader header = producer.getHeader();
 
     assertNotNull(header);

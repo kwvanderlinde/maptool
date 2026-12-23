@@ -44,6 +44,7 @@ import net.rptools.maptool.model.zones.ZoneAdded;
 import net.rptools.maptool.model.zones.ZoneRemoved;
 import net.rptools.maptool.server.proto.*;
 import net.rptools.maptool.transfer.AssetProducer;
+import net.rptools.maptool.transfer.FileAssetProducer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -1035,7 +1036,7 @@ public class ServerMessageHandler implements MessageHandler {
 
     try {
       var chunkSize = 5 * 1024; /* 5 KiB chunks */
-      return new AssetProducer(
+      return new FileAssetProducer(
           assetID, assetInfo.name(), AssetManager.getAssetCacheFile(assetID), chunkSize);
     } catch (IOException e) {
       log.warn("Unable to create AssetProducer for asset {}", assetID);

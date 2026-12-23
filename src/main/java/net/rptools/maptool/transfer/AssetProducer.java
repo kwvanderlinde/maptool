@@ -14,79 +14,30 @@
  */
 package net.rptools.maptool.transfer;
 
-import com.google.protobuf.ByteString;
-import com.google.protobuf.Empty;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import net.rptools.lib.MD5Key;
 import net.rptools.maptool.server.proto.AssetChunkDto;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 /**
- * Creates data chunks for transferring binary data. Assumes large datasets (otherwise it would be a
- * direct transfer) so expects the data to be streamed from a file
+ * Creates data chunks for transferring binary data.
+ *
+ * <p>The size of the chunk is determined by the implementation. If the data is small enough, it
+ * might be represented as a single chunk, but will otherwise be represented as a sequence of
+ * chunks.
  *
  * @author trevor
  */
-public class AssetProducer implements AutoCloseable {
-  private static final Logger log = LogManager.getLogger(AssetProducer.class);
-
-  private final AssetHeader header;
-  private final FileInputStream input;
-  private final byte[] buffer;
-
-  public AssetProducer(MD5Key id, String name, File assetFile, int chunkSize) throws IOException {
-    this.header = new AssetHeader(id, name, assetFile.length());
-    this.input = new FileInputStream(assetFile);
-    this.buffer = new byte[chunkSize];
-  }
-
+public interface AssetProducer extends AutoCloseable {
   @Override
-  public void close() {
-    try {
-      this.input.close();
-    } catch (IOException e) {
-      log.error("Failed to close input stream for asset {}", header.id());
-    }
-  }
+  void close();
 
   /**
    * @return the header needed to create the corresponding AssetConsumer
    */
-  public AssetHeader getHeader() {
-    return header;
-  }
+  AssetHeader getHeader();
 
   /**
    * Get the next chunk of data
    *
    * @return an {@link AssetChunkDto} with the next chunk of data
    */
-  public AssetChunkDto nextChunk() {
-    int bytesRead;
-    try {
-      bytesRead = input.read(buffer);
-    } catch (IOException e) {
-      log.error("Error while reading chunk for asset {}", header.id(), e);
-      return AssetChunkDto.newBuilder()
-          .setId(header.id().toString())
-          .setFail(Empty.newBuilder())
-          .build();
-    }
-
-    if (bytesRead < 0) {
-      // EOF
-      return AssetChunkDto.newBuilder()
-          .setId(header.id().toString())
-          .setComplete(Empty.newBuilder())
-          .build();
-    }
-
-    return AssetChunkDto.newBuilder()
-        .setId(header.id().toString())
-        .setUpdate(ByteString.copyFrom(buffer, 0, bytesRead))
-        .build();
-  }
+  AssetChunkDto nextChunk();
 }
